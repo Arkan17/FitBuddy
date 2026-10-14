@@ -1,0 +1,32 @@
+[
+ {
+  "key": "protein",
+  "title": "Some protein in each meal",
+  "hint": "Dal, chana, sprouts or soya all count",
+  "sort": 0
+ },
+ {
+  "key": "sabzi",
+  "title": "Sabzi or salad at two meals",
+  "hint": "Fills you up for very few calories",
+  "sort": 1
+ },
+ {
+  "key": "water",
+  "title": "7–8 glasses of water",
+  "hint": "More on hot days or workout days",
+  "sort": 2
+ },
+ {
+  "key": "walk",
+  "title": "A 20-minute walk",
+  "hint": "After a meal is a great time",
+  "sort": 3
+ },
+ {
+  "key": "sleep",
+  "title": "Wind down by {sleepTime}",
+  "hint": "Good sleep makes everything easier",
+  "sort": 4
+ }
+]

@@ -1,0 +1,968 @@
+[
+ {
+  "key": "roti",
+  "name": "Roti / chapati",
+  "category": "grain",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.2,
+  "units": [
+   {
+    "key": "piece",
+    "label": "1 medium roti",
+    "kcal": 85,
+    "proteinG": 3
+   }
+  ],
+  "sort": 0
+ },
+ {
+  "key": "paratha",
+  "name": "Plain paratha",
+  "category": "grain",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.3,
+  "units": [
+   {
+    "key": "piece",
+    "label": "1 paratha",
+    "kcal": 200,
+    "proteinG": 4
+   }
+  ],
+  "sort": 1
+ },
+ {
+  "key": "rice",
+  "name": "Rice (cooked)",
+  "category": "grain",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.15,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori (≈150 g)",
+    "kcal": 195,
+    "proteinG": 4
+   }
+  ],
+  "sort": 2
+ },
+ {
+  "key": "khichdi",
+  "name": "Khichdi",
+  "category": "grain",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.25,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori (≈200 g)",
+    "kcal": 180,
+    "proteinG": 6
+   }
+  ],
+  "sort": 3
+ },
+ {
+  "key": "poha",
+  "name": "Poha",
+  "category": "grain",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "breakfast"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.3,
+  "units": [
+   {
+    "key": "plate",
+    "label": "1 plate (≈150 g)",
+    "kcal": 250,
+    "proteinG": 5
+   }
+  ],
+  "sort": 4
+ },
+ {
+  "key": "upma",
+  "name": "Upma",
+  "category": "grain",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "breakfast"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.3,
+  "units": [
+   {
+    "key": "plate",
+    "label": "1 plate (≈150 g)",
+    "kcal": 250,
+    "proteinG": 6
+   }
+  ],
+  "sort": 5
+ },
+ {
+  "key": "idli",
+  "name": "Idli",
+  "category": "grain",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.15,
+  "units": [
+   {
+    "key": "piece",
+    "label": "1 idli",
+    "kcal": 40,
+    "proteinG": 1.5
+   }
+  ],
+  "sort": 6
+ },
+ {
+  "key": "dosa",
+  "name": "Plain dosa",
+  "category": "grain",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.3,
+  "units": [
+   {
+    "key": "piece",
+    "label": "1 dosa",
+    "kcal": 170,
+    "proteinG": 4
+   }
+  ],
+  "sort": 7
+ },
+ {
+  "key": "besan_chilla",
+  "name": "Besan chilla",
+  "category": "grain",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.25,
+  "units": [
+   {
+    "key": "piece",
+    "label": "1 chilla",
+    "kcal": 120,
+    "proteinG": 6
+   }
+  ],
+  "sort": 8
+ },
+ {
+  "key": "oats",
+  "name": "Oats (with milk or water)",
+  "category": "grain",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "breakfast"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.2,
+  "units": [
+   {
+    "key": "bowl",
+    "label": "1 bowl (40 g dry)",
+    "kcal": 160,
+    "proteinG": 6
+   }
+  ],
+  "sort": 9
+ },
+ {
+  "key": "bread_toast",
+  "name": "Whole wheat toast",
+  "category": "grain",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "breakfast"
+  ],
+  "quick": true,
+  "cost_tier": 1,
+  "variability": 0.1,
+  "units": [
+   {
+    "key": "slice",
+    "label": "1 slice",
+    "kcal": 75,
+    "proteinG": 3
+   }
+  ],
+  "sort": 10
+ },
+ {
+  "key": "dal",
+  "name": "Dal (toor / moong / masoor)",
+  "category": "dal",
+  "role": "protein",
+  "tags": [],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.3,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori (≈150 ml)",
+    "kcal": 120,
+    "proteinG": 6.5
+   }
+  ],
+  "sort": 11
+ },
+ {
+  "key": "rajma_chole",
+  "name": "Rajma / chole",
+  "category": "dal",
+  "role": "protein",
+  "tags": [],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.3,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori (≈150 ml)",
+    "kcal": 210,
+    "proteinG": 9
+   }
+  ],
+  "sort": 12
+ },
+ {
+  "key": "sambar",
+  "name": "Sambar",
+  "category": "dal",
+  "role": "protein",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.3,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori (≈150 ml)",
+    "kcal": 110,
+    "proteinG": 5
+   }
+  ],
+  "sort": 13
+ },
+ {
+  "key": "sprouts",
+  "name": "Moong sprouts chaat",
+  "category": "dal",
+  "role": "protein",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 1,
+  "variability": 0.2,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori (≈100 g)",
+    "kcal": 110,
+    "proteinG": 8
+   }
+  ],
+  "sort": 14
+ },
+ {
+  "key": "soya_chunks",
+  "name": "Soya chunks (cooked)",
+  "category": "dal",
+  "role": "protein",
+  "tags": [],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.2,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori (30 g dry)",
+    "kcal": 105,
+    "proteinG": 15
+   }
+  ],
+  "sort": 15
+ },
+ {
+  "key": "mixed_sabzi",
+  "name": "Mixed veg sabzi",
+  "category": "sabzi",
+  "role": "veg",
+  "tags": [],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori (≈120 g)",
+    "kcal": 130,
+    "proteinG": 3
+   }
+  ],
+  "sort": 16
+ },
+ {
+  "key": "aloo_sabzi",
+  "name": "Aloo sabzi",
+  "category": "sabzi",
+  "role": "veg",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori (≈120 g)",
+    "kcal": 170,
+    "proteinG": 3
+   }
+  ],
+  "sort": 17
+ },
+ {
+  "key": "leafy_sabzi",
+  "name": "Palak / methi sabzi",
+  "category": "sabzi",
+  "role": "veg",
+  "tags": [],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori (≈120 g)",
+    "kcal": 110,
+    "proteinG": 4
+   }
+  ],
+  "sort": 18
+ },
+ {
+  "key": "salad",
+  "name": "Kachumber salad",
+  "category": "sabzi",
+  "role": "veg",
+  "tags": [],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": true,
+  "cost_tier": 1,
+  "variability": 0.15,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori",
+    "kcal": 35,
+    "proteinG": 1
+   }
+  ],
+  "sort": 19
+ },
+ {
+  "key": "curd",
+  "name": "Curd / dahi",
+  "category": "dairy",
+  "role": "protein",
+  "tags": [
+   "dairy"
+  ],
+  "meal_slots": [
+   "breakfast",
+   "lunch",
+   "dinner"
+  ],
+  "quick": true,
+  "cost_tier": 1,
+  "variability": 0.2,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori (≈150 g)",
+    "kcal": 90,
+    "proteinG": 5
+   }
+  ],
+  "sort": 20
+ },
+ {
+  "key": "milk",
+  "name": "Milk (toned)",
+  "category": "dairy",
+  "role": "protein",
+  "tags": [
+   "dairy"
+  ],
+  "meal_slots": [
+   "breakfast",
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 1,
+  "variability": 0.15,
+  "units": [
+   {
+    "key": "glass",
+    "label": "1 glass (250 ml)",
+    "kcal": 150,
+    "proteinG": 8
+   }
+  ],
+  "sort": 21
+ },
+ {
+  "key": "chaas",
+  "name": "Chaas / buttermilk",
+  "category": "drink",
+  "role": "extra",
+  "tags": [
+   "dairy"
+  ],
+  "meal_slots": [
+   "lunch",
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 1,
+  "variability": 0.2,
+  "units": [
+   {
+    "key": "glass",
+    "label": "1 glass (250 ml)",
+    "kcal": 40,
+    "proteinG": 2
+   }
+  ],
+  "sort": 22
+ },
+ {
+  "key": "paneer",
+  "name": "Paneer sabzi / bhurji",
+  "category": "dairy",
+  "role": "protein",
+  "tags": [
+   "dairy"
+  ],
+  "meal_slots": [
+   "breakfast",
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 3,
+  "variability": 0.3,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori (≈60 g paneer)",
+    "kcal": 280,
+    "proteinG": 14
+   }
+  ],
+  "sort": 23
+ },
+ {
+  "key": "boiled_egg",
+  "name": "Boiled egg",
+  "category": "egg",
+  "role": "protein",
+  "tags": [
+   "egg"
+  ],
+  "meal_slots": [
+   "breakfast",
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.1,
+  "units": [
+   {
+    "key": "piece",
+    "label": "1 egg",
+    "kcal": 75,
+    "proteinG": 6
+   }
+  ],
+  "sort": 24
+ },
+ {
+  "key": "egg_bhurji",
+  "name": "Egg bhurji",
+  "category": "egg",
+  "role": "protein",
+  "tags": [
+   "egg"
+  ],
+  "meal_slots": [
+   "breakfast",
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 2,
+  "variability": 0.25,
+  "units": [
+   {
+    "key": "serving",
+    "label": "2-egg serving",
+    "kcal": 200,
+    "proteinG": 12
+   }
+  ],
+  "sort": 25
+ },
+ {
+  "key": "chicken_curry",
+  "name": "Chicken curry",
+  "category": "meat",
+  "role": "protein",
+  "tags": [
+   "meat"
+  ],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 3,
+  "variability": 0.3,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori (≈100 g chicken)",
+    "kcal": 250,
+    "proteinG": 22
+   }
+  ],
+  "sort": 26
+ },
+ {
+  "key": "fish_curry",
+  "name": "Fish curry",
+  "category": "meat",
+  "role": "protein",
+  "tags": [
+   "meat"
+  ],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 3,
+  "variability": 0.3,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori (≈100 g fish)",
+    "kcal": 200,
+    "proteinG": 20
+   }
+  ],
+  "sort": 27
+ },
+ {
+  "key": "roasted_chana",
+  "name": "Roasted chana",
+  "category": "snack",
+  "role": "extra",
+  "tags": [],
+  "meal_slots": [
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 1,
+  "variability": 0.1,
+  "units": [
+   {
+    "key": "handful",
+    "label": "1 handful (≈30 g)",
+    "kcal": 110,
+    "proteinG": 6
+   }
+  ],
+  "sort": 28
+ },
+ {
+  "key": "peanuts",
+  "name": "Peanuts",
+  "category": "snack",
+  "role": "extra",
+  "tags": [],
+  "meal_slots": [
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 1,
+  "variability": 0.1,
+  "units": [
+   {
+    "key": "handful",
+    "label": "1 handful (≈30 g)",
+    "kcal": 170,
+    "proteinG": 7.5
+   }
+  ],
+  "sort": 29
+ },
+ {
+  "key": "makhana",
+  "name": "Roasted makhana",
+  "category": "snack",
+  "role": "extra",
+  "tags": [],
+  "meal_slots": [
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.15,
+  "units": [
+   {
+    "key": "bowl",
+    "label": "1 bowl (≈25 g)",
+    "kcal": 90,
+    "proteinG": 2.5
+   }
+  ],
+  "sort": 30
+ },
+ {
+  "key": "banana",
+  "name": "Banana",
+  "category": "fruit",
+  "role": "extra",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 1,
+  "variability": 0.15,
+  "units": [
+   {
+    "key": "piece",
+    "label": "1 medium banana",
+    "kcal": 105,
+    "proteinG": 1.3
+   }
+  ],
+  "sort": 31
+ },
+ {
+  "key": "seasonal_fruit",
+  "name": "Seasonal fruit",
+  "category": "fruit",
+  "role": "extra",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 1,
+  "variability": 0.3,
+  "units": [
+   {
+    "key": "piece",
+    "label": "1 medium fruit",
+    "kcal": 70,
+    "proteinG": 1
+   }
+  ],
+  "sort": 32
+ },
+ {
+  "key": "chai",
+  "name": "Chai (milk + sugar)",
+  "category": "drink",
+  "role": "extra",
+  "tags": [
+   "dairy"
+  ],
+  "meal_slots": [
+   "breakfast",
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 1,
+  "variability": 0.3,
+  "units": [
+   {
+    "key": "cup",
+    "label": "1 cup",
+    "kcal": 70,
+    "proteinG": 2
+   }
+  ],
+  "sort": 33
+ },
+ {
+  "key": "sabudana_khichdi",
+  "name": "Sabudana khichdi",
+  "category": "grain",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.3,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori (≈150 g)",
+    "kcal": 250,
+    "proteinG": 4
+   }
+  ],
+  "sort": 34
+ },
+ {
+  "key": "kuttu_roti",
+  "name": "Kuttu / singhara roti",
+  "category": "grain",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 2,
+  "variability": 0.25,
+  "units": [
+   {
+    "key": "piece",
+    "label": "1 medium roti",
+    "kcal": 110,
+    "proteinG": 3.5
+   }
+  ],
+  "sort": 35
+ },
+ {
+  "key": "samak_rice",
+  "name": "Samak rice (vrat ke chawal)",
+  "category": "grain",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 2,
+  "variability": 0.2,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori cooked (≈150 g)",
+    "kcal": 170,
+    "proteinG": 3
+   }
+  ],
+  "sort": 36
+ },
+ {
+  "key": "vrat_aloo",
+  "name": "Vrat wale aloo (jeera aloo)",
+  "category": "sabzi",
+  "role": "veg",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.3,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori (≈150 g)",
+    "kcal": 150,
+    "proteinG": 2.5
+   }
+  ],
+  "sort": 37
+ },
+ {
+  "key": "lauki_sabzi",
+  "name": "Lauki / tori sabzi",
+  "category": "sabzi",
+  "role": "veg",
+  "tags": [],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": false,
+  "cost_tier": 1,
+  "variability": 0.25,
+  "units": [
+   {
+    "key": "katori",
+    "label": "1 katori (≈150 g)",
+    "kcal": 80,
+    "proteinG": 2
+   }
+  ],
+  "sort": 38
+ },
+ {
+  "key": "shakarkandi",
+  "name": "Shakarkandi (boiled / roasted)",
+  "category": "sabzi",
+  "role": "veg",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "lunch",
+   "dinner",
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 1,
+  "variability": 0.2,
+  "units": [
+   {
+    "key": "piece",
+    "label": "1 medium (≈130 g)",
+    "kcal": 115,
+    "proteinG": 2
+   }
+  ],
+  "sort": 39
+ },
+ {
+  "key": "dates",
+  "name": "Khajoor (dates)",
+  "category": "fruit",
+  "role": "extra",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "dinner",
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.15,
+  "units": [
+   {
+    "key": "three",
+    "label": "3 dates",
+    "kcal": 70,
+    "proteinG": 0.6
+   }
+  ],
+  "sort": 40
+ }
+]

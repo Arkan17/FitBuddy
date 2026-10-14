@@ -1,0 +1,84 @@
+[
+ {
+  "key": "full_body",
+  "label": "Full body",
+  "description": "Balanced plan for overall fat loss.",
+  "muscles": [],
+  "sort": 0
+ },
+ {
+  "key": "belly",
+  "label": "Belly & waist",
+  "description": "More core work (abs, obliques, lower back).",
+  "muscles": [
+   "abdominals",
+   "lower back"
+  ],
+  "sort": 1
+ },
+ {
+  "key": "thighs",
+  "label": "Thighs",
+  "description": "More quad, hamstring and inner/outer thigh work.",
+  "muscles": [
+   "quadriceps",
+   "hamstrings",
+   "adductors",
+   "abductors"
+  ],
+  "sort": 2
+ },
+ {
+  "key": "hips_glutes",
+  "label": "Hips & glutes",
+  "description": "More glute and hip work.",
+  "muscles": [
+   "glutes",
+   "abductors",
+   "hamstrings"
+  ],
+  "sort": 3
+ },
+ {
+  "key": "arms",
+  "label": "Arms",
+  "description": "More biceps and triceps work.",
+  "muscles": [
+   "biceps",
+   "triceps",
+   "forearms"
+  ],
+  "sort": 4
+ },
+ {
+  "key": "chest",
+  "label": "Chest",
+  "description": "More chest and front-shoulder work.",
+  "muscles": [
+   "chest",
+   "shoulders"
+  ],
+  "sort": 5
+ },
+ {
+  "key": "back",
+  "label": "Back & posture",
+  "description": "More upper-back and lat work.",
+  "muscles": [
+   "lats",
+   "middle back",
+   "traps"
+  ],
+  "sort": 6
+ },
+ {
+  "key": "calves",
+  "label": "Calves & legs",
+  "description": "More lower-leg work.",
+  "muscles": [
+   "calves",
+   "quadriceps"
+  ],
+  "sort": 7
+ }
+]

@@ -1,0 +1,38 @@
+[
+ {
+  "key": "not_available",
+  "label": "It wasn't at home",
+  "strategy": "other_household",
+  "sort": 0
+ },
+ {
+  "key": "dont_like",
+  "label": "Didn't feel like eating it",
+  "strategy": "different_food",
+  "sort": 1
+ },
+ {
+  "key": "no_time",
+  "label": "No time to cook",
+  "strategy": "quick",
+  "sort": 2
+ },
+ {
+  "key": "too_expensive",
+  "label": "Too costly right now",
+  "strategy": "cheaper",
+  "sort": 3
+ },
+ {
+  "key": "not_hungry",
+  "label": "Wasn't hungry",
+  "strategy": "lighter",
+  "sort": 4
+ },
+ {
+  "key": "ate_outside",
+  "label": "Ate something else / outside",
+  "strategy": "ate_outside",
+  "sort": 5
+ }
+]

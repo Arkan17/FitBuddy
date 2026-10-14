@@ -1,0 +1,23 @@
+[
+ {
+  "id": "fs_brisk_walk",
+  "name": "Brisk walk",
+  "category": "cardio",
+  "level": "beginner",
+  "equipment": "body only",
+  "force": null,
+  "mechanic": null,
+  "primaryMuscles": [
+   "quadriceps"
+  ],
+  "secondaryMuscles": [
+   "calves",
+   "glutes"
+  ],
+  "images": [],
+  "instructions": [
+   "Walk at a pace where you can talk but not sing.",
+   "Swing your arms naturally and keep your posture tall."
+  ]
+ }
+]
