@@ -17,6 +17,7 @@ import {
   BentoRow,
   Button,
   Screen,
+  SectionHeader,
   Sheet,
   Stepper,
   Tile,
@@ -31,6 +32,7 @@ import {
   answerCoachQuery,
   answerTopic,
   COMMON_PROMPTS,
+  COMMON_PROMPTS_EN,
   type CoachAnswer,
   type CoachProposal,
 } from '@/domain/coach';
@@ -206,8 +208,8 @@ function Coach({ profile }: { profile: Profile }) {
           `${workout.session.title} ka time`,
         ),
         body: say(
-          `≈ ${workout.session.estMinutes} min. Even the first two exercises count.`,
-          `≈ ${workout.session.estMinutes} min. Pehli do exercise bhi kaafi hain.`,
+          `About ${workout.session.estMinutes} min. Even the first two exercises count.`,
+          `Lagbhag ${workout.session.estMinutes} min. Pehli do exercise bhi kaafi hain.`,
         ),
         action: {
           label: say('Start workout', 'Shuru karo'),
@@ -275,8 +277,8 @@ function Coach({ profile }: { profile: Profile }) {
             <AppText variant="title">Coach</AppText>
             <AppText variant="caption" color="textMuted">
               {say(
-                'Uses your plan · works offline',
-                'Aapke plan se · offline chalta hai',
+                'Ask about food or workouts. Answers use your own plan.',
+                'Khane ya workout ke baare mein poocho. Jawab aapke plan se.',
               )}
             </AppText>
           </View>
@@ -333,37 +335,6 @@ function Coach({ profile }: { profile: Profile }) {
         </Tile>
       </GuideTarget>
 
-      {/* Action cards, two per row */}
-      <GuideTarget id="coach.cards" style={styles.stack}>
-        {[0, 2, 4, 6].map(start => (
-          <BentoRow key={start}>
-            {CARDS.slice(start, start + 2).map(x => (
-              <Tile
-                key={x.id}
-                tone={x.tone}
-                onPress={() => openCard(x.id)}
-                accessibilityLabel={hinglish ? x.hi : x.en}
-              >
-                <View
-                  style={[
-                    styles.cardIcon,
-                    {
-                      backgroundColor:
-                        x.tone === 'surface' ? c.primarySoft : c.surface,
-                    },
-                  ]}
-                >
-                  <Ionicons name={x.icon} size={20} color={c.primary} />
-                </View>
-                <AppText variant="bodyStrong" numberOfLines={3}>
-                  {hinglish ? x.hi : x.en}
-                </AppText>
-              </Tile>
-            ))}
-          </BentoRow>
-        ))}
-      </GuideTarget>
-
       {/* Ask anything */}
       <GuideTarget id="coach.ask">
         <Tile>
@@ -415,7 +386,7 @@ function Coach({ profile }: { profile: Profile }) {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.chips}
           >
-            {COMMON_PROMPTS.map(p => (
+            {(hinglish ? COMMON_PROMPTS : COMMON_PROMPTS_EN).map(p => (
               <Pressable
                 key={p}
                 accessibilityRole="button"
@@ -456,6 +427,42 @@ function Coach({ profile }: { profile: Profile }) {
           ) : null}
         </Tile>
       </GuideTarget>
+
+      <SectionHeader
+        title={say('Common problems', 'Aam sawaal')}
+        caption={say('Tap one for a quick, step-by-step answer.', 'Ek dabao, seedha jawab milega.')}
+      />
+      {/* Action cards, two per row */}
+      <GuideTarget id="coach.cards" style={styles.stack}>
+        {[0, 2, 4, 6].map(start => (
+          <BentoRow key={start}>
+            {CARDS.slice(start, start + 2).map(x => (
+              <Tile
+                key={x.id}
+                tone={x.tone}
+                onPress={() => openCard(x.id)}
+                accessibilityLabel={hinglish ? x.hi : x.en}
+              >
+                <View
+                  style={[
+                    styles.cardIcon,
+                    {
+                      backgroundColor:
+                        x.tone === 'surface' ? c.primarySoft : c.surface,
+                    },
+                  ]}
+                >
+                  <Ionicons name={x.icon} size={20} color={c.primary} />
+                </View>
+                <AppText variant="bodyStrong" numberOfLines={3}>
+                  {hinglish ? x.hi : x.en}
+                </AppText>
+              </Tile>
+            ))}
+          </BentoRow>
+        ))}
+      </GuideTarget>
+
 
       <AppText variant="caption" color="textMuted" align="center">
         {say(

@@ -63,7 +63,7 @@ export function WorkoutTile({
         {session.title}
       </AppText>
       <AppText variant="small" color="textMuted">
-        ≈ {session.estMinutes} min · {session.exercises.length} exercises{alarmTime ? ` · ⏰ ${formatTime(alarmTime)}` : ''}
+        {session.estMinutes} min · {session.exercises.length} exercises{alarmTime ? ` · ⏰ ${formatTime(alarmTime)}` : ''}
       </AppText>
       {workout.doneToday ? (
         <View style={[styles.done, { backgroundColor: c.primarySoft }]}>

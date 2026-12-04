@@ -88,6 +88,7 @@ describe('progressive overload', () => {
 describe('offline coach', () => {
   it('answers a Hinglish question with today’s plan', async () => {
     await renderWithProviders(<CoachScreen />);
+    await fireEvent.press(screen.getByLabelText('Hinglish'));
     await fireEvent.press(screen.getByText('Aaj dinner mein kya khaun?'));
     expect(screen.getByText(/Aaj ab tak: lagbhag/)).toBeTruthy();
   });

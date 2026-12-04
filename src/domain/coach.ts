@@ -43,6 +43,19 @@ export const COMMON_PROMPTS = [
   'Make my workout 4 days a week',
 ];
 
+/** The same starter questions in plain English, shown when the coach is set to English. */
+export const COMMON_PROMPTS_EN = [
+  'What should I eat for dinner?',
+  'How do I get more protein at home?',
+  'How do I lose belly fat?',
+  'My weight is stuck',
+  'I missed my workout today',
+  'Wedding & festival food guide 🎉',
+  'How do I eat well during Navratri vrat?',
+  'What should I eat before my workout?',
+  'Make my workout 4 days a week',
+];
+
 /** Symptoms that must never get a fitness tip. Checked before every other rule. */
 const RED_FLAGS = [
   /\bchest\b.*\b(pain|hurt|tight|pressure|heavy|dard)/,
@@ -316,7 +329,7 @@ const INTENTS: Intent[] = [
       const next = w
         ? w.recovery
           ? say('Today is a recovery day — a 20-minute walk is a perfect restart.', 'Aaj recovery day hai — 20 minute walk se dobara shuru karna perfect hai.')
-          : say(`Your next session is ready: **${w.title}** (≈ ${w.minutes} min).`, `Agla session ready hai: **${w.title}** (≈ ${w.minutes} min).`)
+          : say(`Your next session is ready: **${w.title}** (about ${w.minutes} min).`, `Agla session ready hai: **${w.title}** (about ${w.minutes} min).`)
         : '';
       return msg(
         say(
@@ -355,8 +368,8 @@ const INTENTS: Intent[] = [
       if (w.doneToday) return msg(say(`You’ve already done **${w.title}** today. Nicely done — rest and eat well.`, `Aaj **${w.title}** ho chuka hai. Shabaash — ab aaram aur achha khana.`));
       return msg(
         say(
-          `Today: **${w.title}** (≈ ${w.minutes} min)\n\n${bullets(w.exercises)}\n\nStart it from the Train tab — the guided player shows what you did last time and what to aim for.`,
-          `Aaj: **${w.title}** (≈ ${w.minutes} min)\n\n${bullets(w.exercises)}\n\nTrain tab se shuru karo — guided player pichhli baar ka record aur aaj ka target dikhayega.`,
+          `Today: **${w.title}** (about ${w.minutes} min)\n\n${bullets(w.exercises)}\n\nStart it from the Train tab — the guided player shows what you did last time and what to aim for.`,
+          `Aaj: **${w.title}** (about ${w.minutes} min)\n\n${bullets(w.exercises)}\n\nTrain tab se shuru karo — guided player pichhli baar ka record aur aaj ka target dikhayega.`,
         ),
       );
     },

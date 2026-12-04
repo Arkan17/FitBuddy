@@ -10,6 +10,7 @@ import {
   Button,
   CounterTile,
   Screen,
+  SectionHeader,
   Tile,
   TileHead,
   radius,
@@ -105,26 +106,26 @@ export function HabitsScreen() {
 
   const badges = [
     {
-      title: 'Hydration Hero',
+      title: 'Water champ',
       desc: '8 glasses of water in a day',
       icon: 'water',
       unlocked: Object.values(waterLogs).some(g => g >= WATER_GOAL),
     },
     {
-      title: 'Iron Starter',
-      desc: 'First workout completed',
+      title: 'First workout',
+      desc: 'Finished a workout',
       icon: 'barbell',
       unlocked: workoutsDone >= 1,
     },
     {
-      title: 'Home Nutrition',
-      desc: 'Logged 3 home meals',
+      title: 'Home cook',
+      desc: 'Ate 3 planned meals',
       icon: 'restaurant',
       unlocked: mealsCount >= 3,
     },
     {
-      title: 'Scale Master',
-      desc: 'Logged weight entry',
+      title: 'First weigh-in',
+      desc: 'Logged your weight',
       icon: 'scale',
       unlocked: weightLogs.length >= 1,
     },
@@ -137,9 +138,12 @@ export function HabitsScreen() {
   return (
     <Screen>
       <View style={styles.titleRow}>
-        <AppText variant="title" style={styles.flex}>
-          Habits & Tracking
-        </AppText>
+        <View style={styles.flex}>
+          <AppText variant="title">Habits</AppText>
+          <AppText variant="small" color="textMuted">
+            Small things, done daily, add up. Tap one when it’s done.
+          </AppText>
+        </View>
         <View style={[styles.pill, { backgroundColor: c.primarySoft }]}>
           <AppText variant="caption" color="primary">
             {habitsDone} / {renderedHabits.length}{' '}
@@ -194,7 +198,6 @@ export function HabitsScreen() {
                 <AppText
                   variant="bodyStrong"
                   numberOfLines={3}
-                  style={checked && styles.struck}
                 >
                   {habit.title}
                 </AppText>
@@ -207,6 +210,10 @@ export function HabitsScreen() {
         </View>
       </GuideTarget>
 
+      <SectionHeader
+        title="Water & sleep"
+        caption="Tap + or − to update. 8 glasses and 7–8 hours make a good day."
+      />
       <GuideTarget id="habits.counters">
         <BentoRow>
           <CounterTile
@@ -243,6 +250,10 @@ export function HabitsScreen() {
         </BentoRow>
       </GuideTarget>
 
+      <SectionHeader
+        title="Your body"
+        caption="Weigh once a week, same time of day. Watch the trend, not one number."
+      />
       {/* Weight: current value, change, quick log and a short history strip. */}
       <GuideTarget id="habits.weight">
         <Tile>
@@ -260,7 +271,7 @@ export function HabitsScreen() {
                 </AppText>
               ) : (
                 <AppText variant="caption" color="textMuted">
-                  Weigh in once a week, same time of day.
+                  Your latest weight
                 </AppText>
               )}
             </View>
@@ -302,7 +313,7 @@ export function HabitsScreen() {
       <Tile>
         <TileHead
           icon="trophy"
-          label={`Badges · ${badges.filter(b => b.unlocked).length} of ${
+          label={`Rewards · ${badges.filter(b => b.unlocked).length} of ${
             badges.length
           }`}
           color="accent"
@@ -339,6 +350,14 @@ export function HabitsScreen() {
                 numberOfLines={2}
               >
                 {b.title}
+              </AppText>
+              <AppText
+                variant="caption"
+                align="center"
+                color="textMuted"
+                numberOfLines={2}
+              >
+                {b.desc}
               </AppText>
             </View>
           ))}
@@ -379,7 +398,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   pressed: { opacity: 0.85, transform: [{ scale: 0.985 }] },
-  struck: { textDecorationLine: 'line-through' },
   weightTop: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   weightLog: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   input: {

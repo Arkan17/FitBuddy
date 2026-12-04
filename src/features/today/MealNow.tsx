@@ -152,7 +152,7 @@ export function MealNowCard({
             ? `${MOOD[slot].hello}. Eat by ${formatMinutes(
                 end,
               )}. Here’s your plate:`
-            : `Here’s what your plan has for ${name.toLowerCase()}. ≈${
+            : `Here’s what your plan has for ${name.toLowerCase()}. About ${
                 plate.kcal.mid
               } kcal · ${Math.round(plate.proteinG.mid)} g protein`}
         </AppText>
@@ -292,7 +292,7 @@ function PlateRow({
           {formatQuantity(item.quantity)} × {food.name}
         </AppText>
         <AppText variant="caption" color="onHeroMuted">
-          ≈{est.kcal.mid} kcal · {Math.round(est.proteinG.mid)} g protein
+          {est.kcal.mid} kcal · {Math.round(est.proteinG.mid)} g protein
         </AppText>
       </View>
       {canAct && item.status === 'pending' ? (

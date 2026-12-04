@@ -169,7 +169,7 @@ function FamilyKitchen({ profile }: { profile: Profile }) {
               <View style={styles.flex}>
                 <AppText variant="bodyStrong">{m.name}</AppText>
                 <AppText variant="caption" color="textMuted">
-                  {MEMBER_GOAL_LABELS[m.goal]} · ≈ {t.kcal} kcal · {t.proteinG}{' '}
+                  {MEMBER_GOAL_LABELS[m.goal]} · {t.kcal} kcal · {t.proteinG}{' '}
                   g protein · {DIET_LABELS[m.dietType]}
                 </AppText>
               </View>

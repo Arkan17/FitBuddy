@@ -411,7 +411,7 @@ export function AddFoodSheet({
               />
 
               <AppText variant="small" color="textMuted">
-                Total: ≈ {Math.round(selectedFood.units[0].kcal * quantity)}{' '}
+                Total: about {Math.round(selectedFood.units[0].kcal * quantity)}{' '}
                 kcal ·{' '}
                 {Math.round(selectedFood.units[0].proteinG * quantity * 10) /
                   10}{' '}
@@ -628,7 +628,7 @@ function CustomFoodForm({
             </AppText>
           </View>
           <AppText variant="heading">
-            ≈ {estimate.kcal} kcal · {estimate.proteinG} g protein
+            About {estimate.kcal} kcal · {estimate.proteinG} g protein
           </AppText>
           <AppText variant="caption" color="textMuted">
             {estimate.fromKind
@@ -707,7 +707,7 @@ function SaveMealForm({
           </AppText>
         ))}
         <AppText variant="caption" color="textMuted">
-          ≈ {totals.kcal} kcal · {totals.proteinG} g protein
+          About {totals.kcal} kcal · {totals.proteinG} g protein
         </AppText>
       </Card>
       <Button label="Save meal" icon="bookmark" onPress={save} />

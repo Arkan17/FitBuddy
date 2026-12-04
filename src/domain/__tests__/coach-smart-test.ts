@@ -1,6 +1,6 @@
 import { DEMO_PROFILE } from '@/data/mock';
 
-import { answerCoachQuery, matchIntent, type CoachContext } from '../coach';
+import { answerCoachQuery, COMMON_PROMPTS_EN, matchIntent, type CoachContext } from '../coach';
 import { editDistance, hasKeyword, isHinglish, normalize } from '../coach-text';
 
 describe('coach text helpers', () => {
@@ -21,6 +21,10 @@ describe('coach text helpers', () => {
 });
 
 describe('intent matching', () => {
+  it('answers every English starter question with a topic', () => {
+    for (const p of COMMON_PROMPTS_EN) expect([p, matchIntent(p)]).toEqual([p, expect.any(String)]);
+  });
+
   it.each([
     ['Aaj dinner mein kya khaun?', 'what_to_eat'],
     ['bhook lag rahi hai', 'what_to_eat'],

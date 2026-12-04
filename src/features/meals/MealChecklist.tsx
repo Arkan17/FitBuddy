@@ -291,7 +291,7 @@ export function SkipSheet({
                     {formatQuantity(o.quantity)} × {f.name}
                   </AppText>
                   <AppText variant="caption" color="textMuted">
-                    {f.units[0].label.replace(/^1 /, '')} · ≈{o.kcal} kcal · {Math.round(o.proteinG)} g protein
+                    {f.units[0].label.replace(/^1 /, '')} · {o.kcal} kcal · {Math.round(o.proteinG)} g protein
                   </AppText>
                 </View>
                 {o.fromHousehold ? (
