@@ -14,7 +14,7 @@ import { useAppStore } from '@/store/app-store';
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest'),
 );
-jest.mock('@/services/supabase', () => ({ isBackendConfigured: false, supabase: {}, currentUserId: jest.fn() }));
+jest.mock('@/services/firebase', () => ({ isBackendConfigured: false, currentUserId: jest.fn() }));
 jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: jest.fn() }) }));
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };

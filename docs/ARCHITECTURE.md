@@ -1,6 +1,6 @@
 # FitBuddy — Architecture
 
-FitBuddy is a bare React Native app (React Native CLI, not Expo) with an optional Supabase
+FitBuddy is a bare React Native app (React Native CLI, not Expo) with an optional Firebase
 backend. It works fully offline; an account adds backup and multi-device sync.
 
 ## 1. Principles
@@ -22,7 +22,7 @@ See `package.json` for exact versions.
 | Navigation | React Navigation 7: native stack (`RootNavigator`) + bottom tabs (`TabNavigator`) |
 | State | Zustand + `persist` on AsyncStorage (`src/store/app-store.ts`) |
 | Validation | Zod (profile and persisted state) |
-| Backend | Supabase: email one-time-code auth, Google / Apple sign-in, Postgres with Row Level Security |
+| Backend | Firebase (Spark plan): Auth (email + password, Google / Apple sign-in) and Cloud Firestore, guarded by `firestore.rules` |
 | Notifications | `react-native-notify-kit` (local reminders, workout alarm) |
 | Health data | HealthKit (`@kingstinct/react-native-healthkit`) and Health Connect (`react-native-health-connect`) |
 | Voice | `@mhpdev/react-native-speech` (workout cues) |
@@ -36,20 +36,17 @@ See `package.json` for exact versions.
 app/
   App.tsx                  Root: providers, auth listener, launch sync
   docs/                    This file, privacy policy
-  supabase/
-    migrations/            Schema + RLS, applied in order
-    functions/delete-account/  Edge Function: deletes the caller's account (service role lives only here)
-    seed/, seed.sql        Reference data (foods, habits, exercises …)
-  scripts/                 build-seed.mjs, db-apply.mjs
+  firestore.rules          Firestore security rules (publish in the Firebase console)
+  scripts/                 build-seed.mjs (bundled exercise catalogue + test fixture)
   src/
     config/                env.ts (gitignored; copy env.example.ts), version.ts
     design/                Tokens, theme hook, primitives (AppText, Button, Card, Sheet, Tile …)
     domain/                Pure logic + __tests__ (energy, nutrition, workouts, progression, coach, fasting, …)
-    catalog/               Exercise catalogue (bundled JSON + store)
+    catalog/               Reference data (seed/*.json: foods, habits, exercises …) bundled into the app
     features/              Feature components and hooks, grouped by area (today, meals, train, coach, …)
     screens/               One file per navigation screen
     navigation/            RootNavigator (stack), TabNavigator (Today · Food · Train · Habits · Coach), types
-    services/              Side effects: Supabase client, sync, pull, account, reminders, health, widget, export …
+    services/              Side effects: Firebase (firebase.ts), sync, pull, account, reminders, health, widget, export …
     store/                 app-store.ts (single persisted Zustand store)
 ```
 
@@ -63,27 +60,27 @@ app/
 ## 5. Data and sync
 
 **Local-first.** The device store is the source of truth for the UI. Every change is queued in an
-outbox (`services/sync.ts`, persisted) and pushed to Supabase when online:
+outbox (`services/sync.ts`, persisted) and pushed to Firestore when online:
 
 - Temporary failures (offline, timeouts) retry with exponential backoff (5 s → 5 min).
-- Permanent failures (Postgres classes 22/23/42, PostgREST 1xx/2xx) move to a `failed` list the user can retry or discard, so they don't block the queue.
-- Rows carry `updated_at`; the `keep_newest` trigger keeps the newest copy, so an old device can't overwrite newer data.
+- Permanent failures (`permission-denied`, `invalid-argument`, `failed-precondition`, `out-of-range`, or a row missing its key fields) move to a `failed` list the user can retry or discard, so they don't block the queue.
+- Rows carry `updated_at`; `putRow` writes in a transaction that keeps the newest copy, so an old device can't overwrite newer data.
 - Sign-out refuses while changes are unsent. Logging into an account that already has data replaces the device's data and drops queued changes.
-- `services/pull.ts` downloads an account onto a new device (paged, 1000 rows per request).
+- `services/pull.ts` downloads an account onto a new device (one read per table, sorted on the device).
 
-**Tables** (see `supabase/migrations` for columns). Every user table has `force row level security` and owner-only policies (`auth.uid() = user_id`).
+**Collections.** Each user's rows live at `users/{uid}/{table}/{rowId}` with the same snake_case fields as before. `rowId` is the row's key fields joined (`KEY_COLUMNS` in `sync.ts`); the profile is `me`. `firestore.rules` lets only the owner read or write their `users/{uid}` tree.
 
-| Kind | Tables |
+| Kind | Collections |
 |---|---|
 | User data (synced) | `profiles`, `meal_plan_items`, `habit_checks`, `workout_sessions`, `exercise_logs`, `weight_logs`, `sleep_logs`, `water_logs`, `weekly_checkins`, `family_members`, `body_measurements`, `custom_foods` |
-| Reference (public read) | `foods`, `exercises`, `habits`, `focus_areas`, `skip_reasons` |
-| Buddies | `buddy_invites`, `buddy_links`, `buddy_nudges`, `buddy_invite_attempts` (max 10 wrong codes per hour), used only through `security definer` functions |
-| Telemetry | `client_errors`, `app_events` (insert-only), `app_config` (public read). The app does not use these yet. |
+| Reference | Not on the server: bundled from `src/catalog/seed` |
+| Buddies | `invites/{code}` (6 characters, 7 days), `users/{uid}/buddies/{otherUid}` (one per side), `users/{uid}/public/status` (name + active days, readable by buddies), `users/{uid}/nudges/{from}__{date}` (one per sender per day). Max 5 buddies is checked in the app. |
 
 Progress photos never leave the device.
 
-**Account deletion:** the `delete-account` Edge Function identifies the caller from their token
-and deletes the auth user; every table cascades.
+**Account deletion** runs on the device (Cloud Functions need the paid plan): it deletes every
+row under `users/{uid}`, the buddy links on both sides and open invites, then the auth user.
+Firebase may ask for a recent login first.
 
 ## 6. Coach
 

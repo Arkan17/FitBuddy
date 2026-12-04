@@ -1,0 +1,72 @@
+rules_version = '2';
+
+// FitBuddy security rules. Paste into Firebase console → Firestore → Rules, or deploy with
+// `firebase deploy --only firestore:rules`. Layout: see src/services/firebase.ts and buddies.ts.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Everything under users/{uid} belongs to that person: their plan, logs, buddy list,
+    // nudges they received and the status their buddies see.
+    match /users/{uid}/{document=**} {
+      allow read, write: if isUser(uid);
+    }
+
+    // Buddy links. One doc per side; the person who accepts an invite writes the inviter's side,
+    // which is allowed only while that invite exists, belongs to the inviter and hasn't expired.
+    match /users/{owner}/buddies/{other} {
+      function inviteFrom(code, inviter) {
+        let path = /databases/$(database)/documents/invites/$(code);
+        return exists(path)
+          && get(path).data.inviter == inviter
+          && get(path).data.expiresAt > request.time;
+      }
+      allow create: if isUser(other)
+        && request.resource.data.keys().hasOnly(['since', 'code'])
+        && inviteFrom(request.resource.data.code, owner);
+      // Either side can end it.
+      allow delete: if isUser(other);
+    }
+
+    // What buddies see of me: name and active days. Only people I'm linked with may read it.
+    match /users/{owner}/public/status {
+      allow get: if signedIn()
+        && exists(/databases/$(database)/documents/users/$(owner)/buddies/$(request.auth.uid));
+    }
+
+    // One nudge per sender per day, only between buddies. The sender may check whether today's
+    // exists (to show "nudged"), but never reads anything else of the receiver's.
+    match /users/{to}/nudges/{nudgeId} {
+      allow get: if signedIn() && nudgeId.matches(request.auth.uid + '__.*');
+      allow create: if signedIn()
+        && exists(/databases/$(database)/documents/users/$(to)/buddies/$(request.auth.uid))
+        && request.resource.data.keys().hasOnly(['from', 'fromName', 'sentOn', 'sentAt', 'seen'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.seen == false
+        && nudgeId == request.auth.uid + '__' + request.resource.data.sentOn;
+    }
+
+    // Invite codes. Anyone logged in may look up one code (to accept it) but never list them.
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.inviter == request.auth.uid;
+      allow create: if signedIn()
+        && code.matches('^[A-HJ-NP-Z2-9]{6}$')
+        && request.resource.data.inviter == request.auth.uid
+        && request.resource.data.keys().hasOnly(['inviter', 'inviterName', 'createdAt', 'expiresAt'])
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt <= request.time + duration.value(8, 'd');
+      // The inviter can revoke it; the person accepting it deletes it in the same batch.
+      allow delete: if signedIn() && (
+        resource.data.inviter == request.auth.uid
+        || existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/buddies/$(resource.data.inviter))
+      );
+    }
+  }
+}

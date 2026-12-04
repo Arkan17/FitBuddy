@@ -183,7 +183,6 @@ function syncProfile(p: Profile) {
     kind: 'upsert',
     table: 'profiles',
     key: 'me',
-    onConflict: 'user_id',
     row: {
       display_name: p.displayName ?? null,
       age: p.age,
@@ -224,7 +223,6 @@ function syncMealItem(i: MealPlanItem) {
     kind: 'upsert',
     table: 'meal_plan_items',
     key: i.id,
-    onConflict: 'id',
     row: {
       id: i.id,
       plan_date: i.date,
@@ -246,7 +244,6 @@ function syncFamilyMember(m: FamilyMember) {
     kind: 'upsert',
     table: 'family_members',
     key: m.id,
-    onConflict: 'id',
     row: {
       id: m.id,
       name: m.name,
@@ -269,7 +266,6 @@ function syncMeasurement(m: BodyMeasurement) {
     kind: 'upsert',
     table: 'body_measurements',
     key: m.date,
-    onConflict: 'user_id,measured_on',
     row: {
       measured_on: m.date,
       waist_cm: m.waistCm ?? null,
@@ -286,7 +282,6 @@ function syncCustomFood(f: CustomFood) {
     kind: 'upsert',
     table: 'custom_foods',
     key: f.id,
-    onConflict: 'id',
     row: {
       id: f.id,
       name: f.name,
@@ -302,7 +297,7 @@ function syncCustomFood(f: CustomFood) {
 }
 
 function syncWeight(w: WeightLogEntry) {
-  enqueue({ kind: 'upsert', table: 'weight_logs', key: w.date, onConflict: 'user_id,logged_on', row: { logged_on: w.date, weight_kg: w.weightKg } });
+  enqueue({ kind: 'upsert', table: 'weight_logs', key: w.date, row: { logged_on: w.date, weight_kg: w.weightKg } });
 }
 
 function syncCheckin(checkin: WeeklyCheckin) {
@@ -310,7 +305,6 @@ function syncCheckin(checkin: WeeklyCheckin) {
     kind: 'upsert',
     table: 'weekly_checkins',
     key: checkin.date,
-    onConflict: 'user_id,checked_on',
     row: {
       checked_on: checkin.date,
       weight_kg: checkin.weightKg,
@@ -326,7 +320,6 @@ function syncExerciseLog(log: ExerciseLog) {
     kind: 'upsert',
     table: 'exercise_logs',
     key: `${log.date}:${log.exerciseId}`,
-    onConflict: 'user_id,performed_on,exercise_id',
     row: { performed_on: log.date, exercise_id: log.exerciseId, sets: log.sets, updated_at: new Date().toISOString() },
   });
 }
@@ -336,21 +329,20 @@ function syncWorkout(entry: WorkoutLogEntry) {
     kind: 'upsert',
     table: 'workout_sessions',
     key: `${entry.date}:${entry.sessionId}`,
-    onConflict: 'user_id,performed_on,session_key',
     row: { performed_on: entry.date, session_key: entry.sessionId, status: entry.status, updated_at: new Date().toISOString() },
   });
 }
 
 function syncHabitCheck(date: ISODate, key: string) {
-  enqueue({ kind: 'upsert', table: 'habit_checks', key: `${date}:${key}`, onConflict: 'user_id,checked_on,habit_key', row: { checked_on: date, habit_key: key } });
+  enqueue({ kind: 'upsert', table: 'habit_checks', key: `${date}:${key}`, row: { checked_on: date, habit_key: key } });
 }
 
 function syncSleep(date: ISODate, hours: number) {
-  enqueue({ kind: 'upsert', table: 'sleep_logs', key: date, onConflict: 'user_id,logged_on', row: { logged_on: date, hours, updated_at: new Date().toISOString() } });
+  enqueue({ kind: 'upsert', table: 'sleep_logs', key: date, row: { logged_on: date, hours, updated_at: new Date().toISOString() } });
 }
 
 function syncWater(date: ISODate, glasses: number) {
-  enqueue({ kind: 'upsert', table: 'water_logs', key: date, onConflict: 'user_id,logged_on', row: { logged_on: date, glasses, updated_at: new Date().toISOString() } });
+  enqueue({ kind: 'upsert', table: 'water_logs', key: date, row: { logged_on: date, glasses, updated_at: new Date().toISOString() } });
 }
 
 /** Queues all of this device's account data, e.g. for an account that has never seen it. */

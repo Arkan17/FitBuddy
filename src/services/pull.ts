@@ -8,27 +8,27 @@ import type { ISODate } from '@/domain/streaks';
 import type { WorkoutLogEntry } from '@/domain/workouts';
 import type { UserData } from '@/store/app-store';
 
-import { supabase } from './supabase';
+import { currentUserId, listRows } from './firebase';
 import type { SyncTable } from './sync';
 
 /**
- * Reads the signed-in user's rows back from Supabase and turns them into store shapes.
+ * Reads the signed-in user's rows back from Firestore and turns them into store shapes.
  * The mapping mirrors the sync helpers in app-store.ts; keep the two in step.
  */
 
-// Supabase caps a single select at 1000 rows by default.
-const PAGE = 1000;
-
-async function fetchAll<T>(table: SyncTable, order: string[]): Promise<T[]> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    let query = supabase.from(table).select('*');
-    for (const column of order) query = query.order(column);
-    const { data, error } = await query.range(from, from + PAGE - 1);
-    if (error) throw error;
-    rows.push(...(data as T[]));
-    if (data.length < PAGE) return rows;
-  }
+/** Every row of one table, sorted by `order` (Firestore would need an index per sort, so sort here). */
+async function fetchAll<T>(uid: string, table: SyncTable, order: string[]): Promise<T[]> {
+  const rows = await listRows<T>(uid, table);
+  const key = (r: T) => order.map((c) => (r as Record<string, unknown>)[c]);
+  return rows.sort((x, y) => {
+    const [kx, ky] = [key(x), key(y)];
+    for (let i = 0; i < kx.length; i++) {
+      const [vx, vy] = [kx[i] as string | number, ky[i] as string | number];
+      if (vx < vy) return -1;
+      if (vx > vy) return 1;
+    }
+    return 0;
+  });
 }
 
 interface ProfileRow {
@@ -92,7 +92,7 @@ interface FamilyRow {
   health: FamilyMember['health'];
 }
 
-// Postgres `time` comes back as HH:MM:SS.
+// Older rows from the Postgres backend kept times as HH:MM:SS.
 const hhmm = (t: string) => t.slice(0, 5);
 
 /** A row the app can't read (e.g. edited by hand in the dashboard) is dropped rather than crashing the app. */
@@ -134,22 +134,23 @@ function toProfile(r: ProfileRow): Profile | null {
 }
 
 export async function fetchUserData(): Promise<UserData> {
+  const uid = await currentUserId();
+  if (!uid) throw new Error('Not signed in');
   const [profiles, meals, habits, workouts, weights, sleep, water, checkins, exercises, family, measurements, customFoods] = await Promise.all([
-    fetchAll<ProfileRow>('profiles', ['user_id']),
-    fetchAll<MealRow>('meal_plan_items', ['plan_date', 'position', 'id']),
-    fetchAll<{ checked_on: ISODate; habit_key: string }>('habit_checks', ['checked_on', 'habit_key']),
-    fetchAll<{ performed_on: ISODate; session_key: string; status: WorkoutLogEntry['status'] }>('workout_sessions', ['performed_on', 'session_key']),
-    fetchAll<{ logged_on: ISODate; weight_kg: number }>('weight_logs', ['logged_on']),
-    fetchAll<{ logged_on: ISODate; hours: number }>('sleep_logs', ['logged_on']),
-    fetchAll<{ logged_on: ISODate; glasses: number }>('water_logs', ['logged_on']),
-    fetchAll<{ checked_on: ISODate; weight_kg: number; energy: WeeklyCheckin['energy']; hunger: WeeklyCheckin['hunger']; applied_delta_kcal: number }>(
-      'weekly_checkins',
+    fetchAll<ProfileRow>(uid, 'profiles', []),
+    fetchAll<MealRow>(uid, 'meal_plan_items', ['plan_date', 'position', 'id']),
+    fetchAll<{ checked_on: ISODate; habit_key: string }>(uid, 'habit_checks', ['checked_on', 'habit_key']),
+    fetchAll<{ performed_on: ISODate; session_key: string; status: WorkoutLogEntry['status'] }>(uid, 'workout_sessions', ['performed_on', 'session_key']),
+    fetchAll<{ logged_on: ISODate; weight_kg: number }>(uid, 'weight_logs', ['logged_on']),
+    fetchAll<{ logged_on: ISODate; hours: number }>(uid, 'sleep_logs', ['logged_on']),
+    fetchAll<{ logged_on: ISODate; glasses: number }>(uid, 'water_logs', ['logged_on']),
+    fetchAll<{ checked_on: ISODate; weight_kg: number; energy: WeeklyCheckin['energy']; hunger: WeeklyCheckin['hunger']; applied_delta_kcal: number }>(uid, 'weekly_checkins',
       ['checked_on'],
     ),
-    fetchAll<{ performed_on: ISODate; exercise_id: string; sets: SetLog[] }>('exercise_logs', ['performed_on', 'exercise_id']),
-    fetchAll<FamilyRow>('family_members', ['id']),
-    fetchAll<MeasurementRow>('body_measurements', ['measured_on']),
-    fetchAll<CustomFoodRow>('custom_foods', ['id']),
+    fetchAll<{ performed_on: ISODate; exercise_id: string; sets: SetLog[] }>(uid, 'exercise_logs', ['performed_on', 'exercise_id']),
+    fetchAll<FamilyRow>(uid, 'family_members', ['id']),
+    fetchAll<MeasurementRow>(uid, 'body_measurements', ['measured_on']),
+    fetchAll<CustomFoodRow>(uid, 'custom_foods', ['id']),
   ]);
 
   const mealPlans: Record<ISODate, MealPlanItem[]> = {};

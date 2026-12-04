@@ -41,7 +41,7 @@ import {
   type Buddy,
 } from '@/services/buddies';
 import { shareOnWhatsApp } from '@/services/share';
-import { isBackendConfigured } from '@/services/supabase';
+import { isBackendConfigured } from '@/services/firebase';
 import { selectActiveDates, useAppStore } from '@/store/app-store';
 
 /**
@@ -114,7 +114,7 @@ function Buddies() {
 
   const invite = () =>
     run(async () => {
-      const newCode = myCode ?? (await createInvite());
+      const newCode = myCode ?? (await createInvite(profile?.displayName));
       setMyCode(newCode);
       await shareOnWhatsApp(inviteMessage(newCode, profile?.displayName));
     });
@@ -132,7 +132,7 @@ function Buddies() {
 
   const nudge = (b: Buddy) =>
     run(async () => {
-      await sendNudge(b.id);
+      await sendNudge(b.id, profile?.displayName);
       setBuddies(
         list =>
           list?.map(x => (x.id === b.id ? { ...x, nudgedToday: true } : x)) ??

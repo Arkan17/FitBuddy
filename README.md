@@ -17,10 +17,21 @@ npm ci
 cp src/config/env.example.ts src/config/env.ts
 ```
 
-Edit `src/config/env.ts` with your Supabase project URL and publishable key. The
-Google sign-in client IDs are optional; leave them empty to hide Google sign-in.
-Never add a Supabase secret/service-role key or other private credentials to the
-app configuration.
+The backend is Firebase (Auth + Firestore, free Spark plan). From the Firebase console
+(Project settings → Your apps), download the app config files into place:
+
+- `android/app/google-services.json`
+- `ios/FitBuddy/GoogleService-Info.plist`
+
+Both are gitignored. In `src/config/env.ts`, set the Google sign-in client IDs
+(the web client ID is the `client_type: 3` entry in `google-services.json`); leave
+them empty to hide Google sign-in. For Android Google sign-in, add your debug and
+release keystore SHA-1 fingerprints to the Android app in the Firebase console.
+
+In the Firebase console, enable the Email/Password and Google sign-in providers and
+publish [`firestore.rules`](firestore.rules) (Firestore → Rules), or run
+`firebase deploy --only firestore:rules`. Never add service-account keys or other
+private credentials to the app.
 
 ## Run the app
 

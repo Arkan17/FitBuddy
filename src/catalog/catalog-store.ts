@@ -4,19 +4,9 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { customFoodToFood, type CustomFood } from '@/domain/foods';
-import { supabase } from '@/services/supabase';
 import { useAppStore } from '@/store/app-store';
 
-import {
-  buildCatalog,
-  exerciseFromRow,
-  focusAreaFromRow,
-  foodFromRow,
-  habitFromRow,
-  skipReasonFromRow,
-  type Catalog,
-  type CatalogData,
-} from './types';
+import { buildCatalog, type Catalog, type CatalogData } from './types';
 
 /** Refresh the cached catalogue at most this often, and always on demand. */
 const MAX_AGE_MS = 6 * 60 * 60 * 1000;
@@ -33,34 +23,13 @@ interface CatalogState {
   load: (opts?: { force?: boolean }) => Promise<void>;
 }
 
-const EXERCISE_COLUMNS =
-  'id,name,category,level,equipment,force,mechanic,primary_muscles,secondary_muscles,instructions,image_urls,low_impact,priority';
-
+/**
+ * The catalogue ships inside the app (see bundled.ts), so it works offline and costs no database
+ * reads; new foods and exercises arrive with app updates.
+ */
 async function fetchCatalog(): Promise<CatalogData> {
-  const [foods, focusAreas, skipReasons, habits] = await Promise.all([
-    supabase.from('foods').select('*').order('sort'),
-    supabase.from('focus_areas').select('*').order('sort'),
-    supabase.from('skip_reasons').select('*').order('sort'),
-    supabase.from('habits').select('*').order('sort'),
-  ]);
-  for (const r of [foods, focusAreas, skipReasons, habits]) if (r.error) throw r.error;
-
-  // PostgREST caps responses at 1000 rows by default, so page through exercises.
-  const exercises: Record<string, unknown>[] = [];
-  for (let from = 0; ; from += 500) {
-    const { data, error } = await supabase.from('exercises').select(EXERCISE_COLUMNS).order('id').range(from, from + 499);
-    if (error) throw error;
-    exercises.push(...data);
-    if (data.length < 500) break;
-  }
-
-  return {
-    foods: foods.data!.map(foodFromRow),
-    exercises: exercises.map(exerciseFromRow),
-    focusAreas: focusAreas.data!.map(focusAreaFromRow),
-    skipReasons: skipReasons.data!.map(skipReasonFromRow),
-    habits: habits.data!.map(habitFromRow),
-  };
+  const { bundledCatalogData } = require('./bundled') as typeof import('./bundled');
+  return bundledCatalogData;
 }
 
 export const useCatalogStore = create<CatalogState>()(

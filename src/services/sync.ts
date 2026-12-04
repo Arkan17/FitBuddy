@@ -2,17 +2,17 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { currentUserId, isBackendConfigured, supabase } from './supabase';
+import { currentUserId, deleteRow, errorCode, isBackendConfigured, putRow } from './firebase';
 
 /**
  * Local-first sync: the device is the source of truth for the UI, and every change is
- * queued here and pushed to Supabase when online.
+ * queued here and pushed to Firestore when online.
  *
  * - A change the server can never accept (bad data, a constraint, a missing column) is moved
  *   to `failed` so it doesn't hold up everything queued behind it.
  * - Anything else (offline, timeouts, auth refresh) stays queued and retries with backoff.
- * - Every row carries `updated_at` from the moment of the change; the server keeps whichever
- *   copy is newest (see the keep_newest trigger), so an old device can't overwrite new data.
+ * - Every row carries `updated_at` from the moment of the change; the newest copy
+ *   wins (see putRow in firebase.ts), so an old device can't overwrite new data.
  */
 
 /** Every table that holds one user's own rows. */
@@ -36,8 +36,41 @@ export type SyncTable = (typeof SYNC_TABLES)[number];
 /** Tables whose rows are a plain "this exists" marker, with no updated_at column. */
 const UNVERSIONED: ReadonlySet<SyncTable> = new Set(['habit_checks']);
 
+/**
+ * The fields that identify a row within one user's table. Their values, joined, are the
+ * Firestore document id, so writing the same day's weight twice replaces it.
+ */
+export const KEY_COLUMNS: Record<SyncTable, string[]> = {
+  profiles: [],
+  meal_plan_items: ['id'],
+  habit_checks: ['checked_on', 'habit_key'],
+  workout_sessions: ['performed_on', 'session_key'],
+  weight_logs: ['logged_on'],
+  sleep_logs: ['logged_on'],
+  water_logs: ['logged_on'],
+  weekly_checkins: ['checked_on'],
+  exercise_logs: ['performed_on', 'exercise_id'],
+  family_members: ['id'],
+  body_measurements: ['measured_on'],
+  custom_foods: ['id'],
+};
+
+/** Document id for a row. Parts are URI-encoded because ids can't contain "/". */
+export function rowId(table: SyncTable, values: Record<string, unknown>): string {
+  const cols = KEY_COLUMNS[table];
+  if (!cols.length) return 'me';
+  return cols
+    .map((c) => {
+      const v = values[c];
+      // Permanent: retrying can't add the missing field, so it mustn't hold up the queue.
+      if (v === undefined || v === null || v === '') throw Object.assign(new Error(`${table}: missing ${c}`), { code: 'invalid-argument' });
+      return encodeURIComponent(String(v));
+    })
+    .join('__');
+}
+
 export type SyncOp =
-  | { kind: 'upsert'; table: SyncTable; key: string; row: Record<string, unknown>; onConflict: string }
+  | { kind: 'upsert'; table: SyncTable; key: string; row: Record<string, unknown> }
   | { kind: 'delete'; table: SyncTable; key: string; match: Record<string, string | number> };
 
 export interface FailedOp {
@@ -80,20 +113,12 @@ export function enqueue(op: SyncOp) {
   flush().catch(() => {});
 }
 
-interface SyncError {
-  code?: string;
-  message?: string;
-  status?: number;
-}
-
 /**
- * True when sending the same request again can never work: invalid data (Postgres class 22),
- * a broken constraint (23), a missing table/column or a denied row (42), or PostgREST rejecting
- * the request shape (PGRST1xx/2xx). Network failures, timeouts and expired sessions are temporary.
+ * True when sending the same write again can never work: the security rules refuse it, or the
+ * data itself is invalid. Network failures, timeouts, quota and expired sessions are temporary.
  */
 export function isPermanentError(e: unknown): boolean {
-  const { code = '' } = (e ?? {}) as SyncError;
-  return /^(22|23|42)[0-9A-Z]{3}$/.test(code) || /^PGRST[12]\d\d$/.test(code);
+  return ['permission-denied', 'invalid-argument', 'failed-precondition', 'out-of-range'].includes(errorCode(e));
 }
 
 /** 5 s, 10 s, 20 s … capped at 5 minutes. */
@@ -110,7 +135,7 @@ function scheduleRetry() {
   }, delay);
 }
 
-const describe = (e: unknown) => (e instanceof Error ? e.message : ((e as SyncError)?.message ?? String(e)));
+const describe = (e: unknown) => (e instanceof Error ? e.message : ((e as { message?: string })?.message ?? String(e)));
 
 export async function flush(): Promise<void> {
   if (!isBackendConfigured || useOutbox.getState().flushing) return;
@@ -121,11 +146,14 @@ export async function flush(): Promise<void> {
     if (!userId) return;
     // Re-read each time: new ops may arrive while we are sending.
     for (let op = useOutbox.getState().ops[0]; op; op = useOutbox.getState().ops[0]) {
-      const { error } =
-        op.kind === 'upsert'
-          ? await supabase.from(op.table).upsert({ ...op.row, user_id: userId }, { onConflict: op.onConflict })
-          : await supabase.from(op.table).delete().match(op.match);
-      if (error && !isPermanentError(error)) throw error;
+      let error: unknown = null;
+      try {
+        if (op.kind === 'upsert') await putRow(userId, op.table, rowId(op.table, op.row), op.row, !UNVERSIONED.has(op.table));
+        else await deleteRow(userId, op.table, rowId(op.table, op.match));
+      } catch (e) {
+        if (!isPermanentError(e)) throw e;
+        error = e;
+      }
       const sent = op;
       useOutbox.setState((s) => ({
         ops: s.ops.filter((o) => o !== sent),

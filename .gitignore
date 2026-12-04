@@ -78,3 +78,7 @@ yarn-error.log
 .env.*
 !.env.example
 src/config/env.ts
+
+# Firebase app config (download from the Firebase console, see README)
+android/app/google-services.json
+ios/FitBuddy/GoogleService-Info.plist

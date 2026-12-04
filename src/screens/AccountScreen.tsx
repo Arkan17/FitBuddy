@@ -1,6 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import {
   AppText,
@@ -12,11 +12,11 @@ import {
   useColors,
 } from '@/design';
 import {
-  RATE_LIMITED,
   friendlyAuthError,
-  requestEmailCode,
+  logInWithEmail,
+  sendPasswordReset,
+  signUpWithEmail,
   useAuth,
-  verifyEmailCode,
 } from '@/services/account';
 import {
   appleAvailable,
@@ -28,26 +28,14 @@ import { useAppStore } from '@/store/app-store';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Supabase refuses a new code for the same email within this window. */
-const RESEND_SECONDS = 60;
+/** Firebase refuses shorter passwords. */
+const MIN_PASSWORD = 6;
 
-/** Seconds left until `until` (epoch ms), ticking once a second while above zero. */
-function useSecondsLeft(until: number) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    if (until <= Date.now()) return;
-    const timer = setInterval(() => {
-      setNow(Date.now());
-      if (Date.now() >= until) clearInterval(timer);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [until]);
-  return Math.max(0, Math.ceil((until - now) / 1000));
-}
+type Mode = 'login' | 'signup';
 
 /**
- * Sign up and log in are one flow: email, then the one-time code. Once the code checks out,
- * the root navigator moves on by itself (to onboarding for a new account, to the app otherwise).
+ * Log in or create an account: Google / Apple, or email and password. Once logged in, the root
+ * navigator moves on by itself (to onboarding for a new account, to the app otherwise).
  * A guest who already has a plan opens this from Settings to back it up; it closes on login.
  */
 export function AccountScreen() {
@@ -57,180 +45,164 @@ export function AccountScreen() {
   const startAsGuest = useAppStore(s => s.startAsGuest);
   const linking = useAppStore(s => s.profile !== null && !s.isDemo);
   const loggedIn = useAuth(s => s.userId !== null);
-  const [resendAt, setResendAt] = useState(0);
-  const wait = useSecondsLeft(resendAt);
+  const [mode, setMode] = useState<Mode>('signup');
   const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [sent, setSent] = useState(false);
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const address = email.trim().toLowerCase();
+  const signup = mode === 'signup';
 
   useEffect(() => {
     if (linking && loggedIn && navigation.canGoBack()) navigation.goBack();
   }, [linking, loggedIn, navigation]);
 
-  const run = async (task: () => Promise<void>) => {
+  const run = async (task: () => Promise<unknown>) => {
     setBusy(true);
     setError(null);
     try {
       await task();
     } catch (e) {
-      const message = friendlyAuthError(e);
-      if (message === RATE_LIMITED)
-        setResendAt(Date.now() + RESEND_SECONDS * 1000);
-      setError(message);
+      setError(friendlyAuthError(e));
     } finally {
       setBusy(false);
     }
   };
 
-  const sendCode = () =>
-    run(async () => {
-      await requestEmailCode(address);
-      setResendAt(Date.now() + RESEND_SECONDS * 1000);
-      setSent(true);
-      setCode('');
-    });
+  const submit = () =>
+    run(() =>
+      signup
+        ? signUpWithEmail(address, password)
+        : logInWithEmail(address, password),
+    );
 
-  const loginWith = (login: () => Promise<unknown>) => () =>
+  const forgot = () =>
     run(async () => {
-      await login();
+      await sendPasswordReset(address);
+      Alert.alert(
+        'Check your email',
+        `We sent a link to ${address} to set a new password. Check spam too.`,
+      );
     });
-
-  const verify = () => run(() => verifyEmailCode(address, code.trim()));
 
   const social = googleAvailable || appleAvailable;
-
-  if (!sent) {
-    return (
-      <Screen>
-        <SectionHeader
-          title="Sign up or log in"
-          caption={
-            social
-              ? 'New here? This creates your FitBuddy account. Already have one? You’ll pick up where you left off.'
-              : 'Enter your email and we’ll send you a 6-digit code. New here? This creates your FitBuddy account. No password needed.'
-          }
-        />
-        {appleAvailable ? (
-          <Button
-            label="Continue with Apple"
-            icon="logo-apple"
-            onPress={loginWith(continueWithApple)}
-            disabled={busy}
-          />
-        ) : null}
-        {googleAvailable ? (
-          <Button
-            label="Continue with Google"
-            icon="logo-google"
-            onPress={loginWith(continueWithGoogle)}
-            disabled={busy}
-          />
-        ) : null}
-        {social ? (
-          <View style={styles.divider}>
-            <View style={[styles.line, { backgroundColor: c.border }]} />
-            <AppText variant="caption" color="textMuted">
-              or use your email
-            </AppText>
-            <View style={[styles.line, { backgroundColor: c.border }]} />
-          </View>
-        ) : null}
-        <Field
-          label="Email"
-          kind="email"
-          value={email}
-          onChangeText={setEmail}
-          placeholder="you@example.com"
-          error={error ?? undefined}
-        />
-        <Button
-          label={wait ? `Send code (wait ${wait}s)` : 'Send code'}
-          icon="mail-outline"
-          onPress={sendCode}
-          loading={busy}
-          disabled={busy || wait > 0 || !EMAIL.test(address)}
-        />
-        {linking ? (
-          <AppText variant="caption" color="textMuted" align="center">
-            New email: your plan on this phone is saved to it. If the email
-            already has a FitBuddy account, that account’s plan replaces the one
-            on this phone.
-          </AppText>
-        ) : (
-          <>
-            <Button
-              label="Continue without an account"
-              variant="ghost"
-              compact
-              onPress={startAsGuest}
-            />
-            <Button
-              label="Just look around with a sample profile"
-              variant="ghost"
-              compact
-              onPress={loadDemo}
-            />
-            <AppText variant="caption" color="textMuted" align="center">
-              Your account keeps your plan safe, so you can log in on a new
-              phone and pick up where you left off. Without one, your plan stays
-              on this phone; you can back it up later from Settings.
-            </AppText>
-          </>
-        )}
-      </Screen>
-    );
-  }
+  const canSubmit = EMAIL.test(address) && password.length >= MIN_PASSWORD;
 
   return (
     <Screen>
       <SectionHeader
-        title="Enter your code"
-        caption={`We sent a 6-digit code to ${address}. It can take a minute to arrive; check spam too.`}
+        title={signup ? 'Create your account' : 'Log in'}
+        caption={
+          signup
+            ? 'Your account keeps your plan safe, so you can log in on a new phone and pick up where you left off.'
+            : 'Welcome back. Your plan will load onto this phone.'
+        }
+      />
+      {appleAvailable ? (
+        <Button
+          label="Continue with Apple"
+          icon="logo-apple"
+          onPress={() => run(continueWithApple)}
+          disabled={busy}
+        />
+      ) : null}
+      {googleAvailable ? (
+        <Button
+          label="Continue with Google"
+          icon="logo-google"
+          onPress={() => run(continueWithGoogle)}
+          disabled={busy}
+        />
+      ) : null}
+      {social ? (
+        <View style={styles.divider}>
+          <View style={[styles.line, { backgroundColor: c.border }]} />
+          <AppText variant="caption" color="textMuted">
+            or use your email
+          </AppText>
+          <View style={[styles.line, { backgroundColor: c.border }]} />
+        </View>
+      ) : null}
+      <Field
+        label="Email"
+        kind="email"
+        value={email}
+        onChangeText={setEmail}
+        placeholder="you@example.com"
       />
       <Field
-        label="Code"
-        kind="code"
-        value={code}
-        onChangeText={t => setCode(t.replace(/\D/g, ''))}
-        placeholder="123456"
+        label="Password"
+        kind={signup ? 'new-password' : 'password'}
+        value={password}
+        onChangeText={setPassword}
+        placeholder={signup ? `At least ${MIN_PASSWORD} characters` : ''}
         error={error ?? undefined}
       />
       <Button
-        label="Continue"
-        icon="arrow-forward"
-        onPress={verify}
+        label={signup ? 'Create account' : 'Log in'}
+        icon={signup ? 'person-add-outline' : 'log-in-outline'}
+        onPress={submit}
         loading={busy}
-        disabled={busy || code.trim().length < 6}
+        disabled={busy || !canSubmit}
       />
       <View style={styles.row}>
         <Button
-          label={wait ? `New code in ${wait}s` : 'Send a new code'}
-          variant="ghost"
-          compact
-          onPress={sendCode}
-          disabled={busy || wait > 0}
-        />
-        <Button
-          label="Change email"
+          label={signup ? 'I already have an account' : 'Create a new account'}
           variant="ghost"
           compact
           onPress={() => {
-            setSent(false);
+            setMode(signup ? 'login' : 'signup');
             setError(null);
           }}
           disabled={busy}
         />
+        {!signup ? (
+          <Button
+            label="Forgot password?"
+            variant="ghost"
+            compact
+            onPress={forgot}
+            disabled={busy || !EMAIL.test(address)}
+          />
+        ) : null}
       </View>
+      {linking ? (
+        <AppText variant="caption" color="textMuted" align="center">
+          New account: your plan on this phone is saved to it. Logging into an
+          existing account replaces the plan on this phone with that account’s.
+        </AppText>
+      ) : (
+        <>
+          <Button
+            label="Continue without an account"
+            variant="ghost"
+            compact
+            onPress={startAsGuest}
+          />
+          <Button
+            label="Just look around with a sample profile"
+            variant="ghost"
+            compact
+            onPress={loadDemo}
+          />
+          <AppText variant="caption" color="textMuted" align="center">
+            Without an account, your plan stays on this phone; you can back it
+            up later from Settings.
+          </AppText>
+        </>
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'center', gap: space.md },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: space.md,
+  },
   divider: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   line: { flex: 1, height: StyleSheet.hairlineWidth },
 });

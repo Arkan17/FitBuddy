@@ -58,8 +58,8 @@ share your data with anyone except the services that run
 the app, listed below.
 
 ## Where it is stored
-Your data is stored securely with Supabase, our database
-and login provider. Each account can only read its own
+Your data is stored securely with Google Firebase (Cloud Firestore
+and Firebase Authentication), our database and login provider. Each account can only read its own
 data, apart from the buddy information described above.
 Login emails are sent through our email provider.
 Google and Apple handle their own sign-in screens.

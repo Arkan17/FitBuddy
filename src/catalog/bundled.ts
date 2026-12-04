@@ -1,10 +1,9 @@
-// Catalogue shipped inside the app, built from the same seed files that populate Supabase
-// (exercises: scripts/build-seed.mjs). Used until the first download succeeds, so a fresh
-// install opens without internet.
-import focusAreas from '../../supabase/seed/focus_areas.json';
-import foods from '../../supabase/seed/foods.json';
-import habits from '../../supabase/seed/habits.json';
-import skipReasons from '../../supabase/seed/skip_reasons.json';
+// Catalogue shipped inside the app: foods, habits etc. from ./seed, exercises built by
+// scripts/build-seed.mjs. Works without internet.
+import focusAreas from './seed/focus_areas.json';
+import foods from './seed/foods.json';
+import habits from './seed/habits.json';
+import skipReasons from './seed/skip_reasons.json';
 import exercises from './bundled-exercises.json';
 import { focusAreaFromRow, foodFromRow, habitFromRow, skipReasonFromRow, type CatalogData, type Exercise } from './types';
 

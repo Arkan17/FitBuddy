@@ -1,17 +1,26 @@
-import type { Session } from '@supabase/supabase-js';
+import {
+  createUserWithEmailAndPassword,
+  deleteUser,
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signOut as firebaseSignOut,
+  type User,
+  type UserCredential,
+} from '@react-native-firebase/auth';
 import { create } from 'zustand';
 
 import { enqueueAllUserData, useAppStore, type UserData } from '@/store/app-store';
 
+import { deleteBuddyData } from './buddies';
+import { auth, currentUserId, deleteAllRows, isBackendConfigured } from './firebase';
 import { deleteAllProgressPhotos } from './progress-photos';
 import { fetchUserData } from './pull';
-import { currentUserId, isBackendConfigured, supabase } from './supabase';
 import { SYNC_TABLES, clearOutbox, flush, pendingSyncCount } from './sync';
 
 /**
- * Accounts. Signing up and logging in are the same step: enter an email, then the one-time
- * code Supabase emails. A new email gets a new account; a known one logs into it.
- * No password and no deep links are needed.
+ * Accounts (Firebase Auth): "Continue with Google / Apple", or an email and password.
+ * Firebase emails password-reset links itself, so no server code is needed.
  */
 
 interface AuthState {
@@ -23,10 +32,8 @@ interface AuthState {
 
 export const useAuth = create<AuthState>(() => ({ ready: !isBackendConfigured, userId: null, email: null }));
 
-function setFromSession(session: Session | null) {
-  // Guest sessions from older builds don't count as an account.
-  const user = session?.user.is_anonymous ? undefined : session?.user;
-  useAuth.setState({ ready: true, userId: user?.id ?? null, email: user?.email || null });
+function setFromUser(user: User | null) {
+  useAuth.setState({ ready: true, userId: user?.uid ?? null, email: user?.email || null });
 }
 
 /** True while a login is loading the account's data; launch sync must not interleave with it. */
@@ -37,32 +44,29 @@ let listening = false;
 export function startAuthListener() {
   if (listening || !isBackendConfigured) return;
   listening = true;
-  supabase.auth.getSession().then(({ data }) => {
-    if (data.session?.user.is_anonymous) supabase.auth.signOut({ scope: 'local' });
-    setFromSession(data.session);
-  });
-  supabase.auth.onAuthStateChange((_event, session) => setFromSession(session));
+  onAuthStateChanged(auth(), setFromUser);
 }
 
-/** Emails a one-time code, creating the account if the email is new. */
-export async function requestEmailCode(email: string): Promise<void> {
-  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
-  if (error) throw error;
+/** Creates an account with an email and password, then saves this phone's plan to it. */
+export function signUpWithEmail(email: string, password: string): Promise<void> {
+  return completeLogin(() => createUserWithEmailAndPassword(auth(), email, password));
 }
 
-export function verifyEmailCode(email: string, token: string): Promise<void> {
-  return completeLogin(() => supabase.auth.verifyOtp({ email, token, type: 'email' }));
+export function logInWithEmail(email: string, password: string): Promise<void> {
+  return completeLogin(() => signInWithEmailAndPassword(auth(), email, password));
 }
 
-type LoginResult = { data: { user: { id: string } | null }; error: Error | null };
+/** Firebase emails a link to choose a new password. */
+export async function sendPasswordReset(email: string): Promise<void> {
+  await sendPasswordResetEmail(auth(), email);
+}
 
-/** Runs any Supabase login call (email code, Google, Apple), then loads the account onto this device. */
-export async function completeLogin(login: () => Promise<LoginResult>): Promise<void> {
+/** Runs any Firebase login (email, Google, Apple), then loads the account onto this device. */
+export async function completeLogin(login: () => Promise<UserCredential>): Promise<void> {
   loggingIn = true;
   try {
-    const { data, error } = await login();
-    if (error) throw error;
-    if (data.user) await adoptAccount(data.user.id);
+    const { user } = await login();
+    await adoptAccount(user.uid);
   } finally {
     loggingIn = false;
   }
@@ -114,17 +118,28 @@ function wipeDevice() {
 export async function signOut(): Promise<void> {
   await flush();
   if (pendingSyncCount() > 0) throw new Error('Some changes haven’t been saved to your account yet. Connect to the internet and try again.');
-  const { error } = await supabase.auth.signOut({ scope: 'local' });
-  if (error) throw error;
+  await firebaseSignOut(auth());
   wipeDevice();
 }
 
-/** Permanently deletes the account and all its data (server-side, see supabase/functions/delete-account). */
+/** Deletes every row of the user's own data in Firestore. */
+async function deleteRemoteData(userId: string): Promise<void> {
+  for (const table of SYNC_TABLES) await deleteAllRows(userId, table);
+}
+
+/**
+ * Permanently deletes the account and all its data. The data goes first, while the login still
+ * allows it. Firebase refuses to delete a login that is not recent; friendlyAuthError then asks
+ * the person to log in again, and nothing on the phone is wiped.
+ */
 export async function deleteAccount(): Promise<void> {
-  if (isBackendConfigured && !useAppStore.getState().isDemo) {
-    const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
-    if (error) throw error;
-    await supabase.auth.signOut({ scope: 'local' });
+  const user = auth().currentUser;
+  if (isBackendConfigured && !useAppStore.getState().isDemo && user) {
+    await flush().catch(() => {});
+    clearOutbox();
+    await deleteRemoteData(user.uid);
+    await deleteBuddyData(user.uid);
+    await deleteUser(user);
   }
   wipeDevice();
 }
@@ -134,21 +149,34 @@ export async function startOver(): Promise<void> {
   if (isBackendConfigured && !useAppStore.getState().isDemo) {
     const userId = await currentUserId();
     // Otherwise the next launch would download everything again.
-    for (const table of userId ? SYNC_TABLES : []) {
-      const { error } = await supabase.from(table).delete().eq('user_id', userId!);
-      if (error) throw error;
-    }
+    if (userId) await deleteRemoteData(userId);
   }
   wipeDevice();
 }
 
 export const RATE_LIMITED = 'Too many tries. Please wait a minute and try again.';
+const NO_INTERNET = 'No internet connection. Check it and try again.';
 
-/** Turns Supabase and network errors into something a person can act on. */
+const AUTH_MESSAGES: Record<string, string> = {
+  'auth/invalid-credential': 'Email or password is wrong.',
+  'auth/wrong-password': 'Email or password is wrong.',
+  'auth/user-not-found': 'No account with this email. Create one instead.',
+  'auth/email-already-in-use': 'This email already has an account. Log in instead.',
+  'auth/invalid-email': 'That email address doesn’t look right.',
+  'auth/weak-password': 'Use a password with at least 6 characters.',
+  'auth/too-many-requests': RATE_LIMITED,
+  'auth/network-request-failed': NO_INTERNET,
+  'auth/requires-recent-login': 'For your safety, log out, log in again, then delete your account.',
+  'auth/account-exists-with-different-credential': 'This email already uses another way to log in. Try Google, or your email and password.',
+  'firestore/unavailable': NO_INTERNET,
+};
+
+/** Turns Firebase and network errors into something a person can act on. */
 export function friendlyAuthError(e: unknown): string {
+  const code = String((e as { code?: string })?.code ?? '');
+  if (AUTH_MESSAGES[code]) return AUTH_MESSAGES[code];
   const message = e instanceof Error ? e.message : String(e);
-  if (/expired|invalid.*(otp|token)|token.*invalid/i.test(message)) return 'That code is wrong or has expired. Ask for a new one.';
-  if (/rate limit|security purposes|too many/i.test(message)) return RATE_LIMITED;
-  if (/network|fetch|timed? ?out/i.test(message)) return 'No internet connection. Check it and try again.';
-  return message;
+  if (/network|fetch|timed? ?out|unavailable/i.test(message)) return NO_INTERNET;
+  // React Native Firebase prefixes messages with "[auth/code]".
+  return message.replace(/^\[[^\]]+\]\s*/, '');
 }

@@ -39,7 +39,7 @@ import {
 } from '@/services/account';
 import { exportData, type ExportKind } from '@/services/export';
 import { forgetGoogleAccount } from '@/services/social-login';
-import { isBackendConfigured } from '@/services/supabase';
+import { isBackendConfigured } from '@/services/firebase';
 import { useAppStore } from '@/store/app-store';
 
 const NUDGES: {

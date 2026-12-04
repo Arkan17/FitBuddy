@@ -16,7 +16,7 @@ import { ProgramsScreen } from '@/screens/ProgramsScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
 import { WorkoutSessionScreen } from '@/screens/WorkoutSessionScreen';
 import { useAuth } from '@/services/account';
-import { isBackendConfigured } from '@/services/supabase';
+import { isBackendConfigured } from '@/services/firebase';
 import { useAppStore } from '@/store/app-store';
 
 import { TabNavigator } from './TabNavigator';

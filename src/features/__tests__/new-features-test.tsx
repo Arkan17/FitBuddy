@@ -9,7 +9,7 @@ import { SettingsScreen } from '@/screens/SettingsScreen';
 import { useAppStore } from '@/store/app-store';
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest'));
-jest.mock('@/services/supabase', () => ({ isBackendConfigured: false, supabase: {}, currentUserId: jest.fn() }));
+jest.mock('@/services/firebase', () => ({ isBackendConfigured: false, currentUserId: jest.fn() }));
 jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: jest.fn() }) }));
 jest.mock('@dr.pogodin/react-native-fs', () => ({ DocumentDirectoryPath: '/docs', exists: jest.fn(), mkdir: jest.fn(), moveFile: jest.fn(), readDir: jest.fn(), unlink: jest.fn() }));
 jest.mock('@/services/social-login', () => ({ forgetGoogleAccount: jest.fn(), appleAvailable: false, googleAvailable: false }));

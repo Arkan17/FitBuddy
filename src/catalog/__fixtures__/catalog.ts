@@ -1,8 +1,8 @@
-// Test catalogue built from the same seed files that populate Supabase.
-import focusAreas from '../../../supabase/seed/focus_areas.json';
-import foods from '../../../supabase/seed/foods.json';
-import habits from '../../../supabase/seed/habits.json';
-import skipReasons from '../../../supabase/seed/skip_reasons.json';
+// Test catalogue built from the same seed files the app ships with.
+import focusAreas from '../seed/focus_areas.json';
+import foods from '../seed/foods.json';
+import habits from '../seed/habits.json';
+import skipReasons from '../seed/skip_reasons.json';
 import { buildCatalog, focusAreaFromRow, foodFromRow, habitFromRow, skipReasonFromRow, type Exercise } from '../types';
 import exercises from './exercises.json';
 

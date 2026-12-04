@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useCatalogStore } from '@/catalog/catalog-store';
 import { EmptyState, ErrorState, LoadingState, useColors, useIsDark } from '@/design';
+import { useBuddyStatusSync } from '@/features/buddies/use-buddy-status';
 import { useNudgePolling } from '@/features/buddies/use-nudges';
 import { useHealthSync } from '@/features/health/use-health-sync';
 import { RootNavigator } from '@/navigation/RootNavigator';
@@ -17,7 +18,7 @@ import { toISODate } from '@/domain/streaks';
 import { handleAlarmEvent, launchedFromAlarm, notifee, scheduleWorkoutAlarms } from '@/services/alarm';
 import { handleReminderEvent, scheduleReminders } from '@/services/reminders';
 import { startAuthListener, syncDown, useAuth } from '@/services/account';
-import { isBackendConfigured } from '@/services/supabase';
+import { isBackendConfigured } from '@/services/firebase';
 import { selectActiveDates, useAppStore } from '@/store/app-store';
 
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
@@ -62,6 +63,7 @@ export default function App() {
 
   useHealthSync(useAppStore((s) => s.hydrated && s.healthLinked && !s.isDemo));
   useNudgePolling(isBackendConfigured && !!userId && !isDemo);
+  useBuddyStatusSync(isBackendConfigured && hydrated && !!userId && !isDemo);
 
   // Nudges follow the profile's times and switches; water ones stop once today's goal is met and
   // a meal's stops once it is logged.

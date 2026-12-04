@@ -13,7 +13,7 @@ import {
   installHealthConnect,
   openHealthSettings,
 } from '@/services/health';
-import { isBackendConfigured } from '@/services/supabase';
+import { isBackendConfigured } from '@/services/firebase';
 import {
   discardFailed,
   retryFailed,

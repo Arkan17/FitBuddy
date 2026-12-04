@@ -13,14 +13,15 @@ interface FieldProps {
   placeholder?: string;
   error?: string;
   numeric?: boolean;
-  /** An email address or a one-time code: right keyboard, no auto-capitalising, autofill hints. */
-  kind?: 'email' | 'code';
+  /** An email address or a password: right keyboard, no auto-capitalising, autofill hints. */
+  kind?: 'email' | 'password' | 'new-password';
   helper?: string;
 }
 
 const KIND_PROPS = {
   email: { keyboardType: 'email-address', autoCapitalize: 'none', autoCorrect: false, autoComplete: 'email', textContentType: 'emailAddress' },
-  code: { keyboardType: 'number-pad', autoComplete: 'one-time-code', textContentType: 'oneTimeCode', maxLength: 10 },
+  password: { secureTextEntry: true, autoCapitalize: 'none', autoCorrect: false, autoComplete: 'current-password', textContentType: 'password' },
+  'new-password': { secureTextEntry: true, autoCapitalize: 'none', autoCorrect: false, autoComplete: 'new-password', textContentType: 'newPassword' },
 } as const;
 
 export function Field({ label, value, onChangeText, unit, placeholder, error, numeric, kind, helper }: FieldProps) {
