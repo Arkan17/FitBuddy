@@ -18,6 +18,7 @@ import {
   useColors,
   useWarmup,
 } from '@/design';
+import { plainMuscles, restLabel, setsLabel } from '@/domain/plain-words';
 import type { Profile } from '@/domain/profile';
 import {
   cycleStatus,
@@ -67,6 +68,86 @@ function Train({ profile }: { profile: Profile }) {
   return (
     <Screen>
       <AppText variant="title">Train</AppText>
+
+      {profile.pregnancy ? (
+        <Banner
+          tone="caution"
+          title={
+            profile.pregnancy.stage === 'pregnant'
+              ? 'Pregnancy-safe plan'
+              : 'After-birth plan'
+          }
+        >
+          {pregnancyNote(profile.pregnancy, today)}
+        </Banner>
+      ) : plan.lowImpact ? (
+        <Banner tone="caution" title="Low-impact plan">
+          Based on your safety answers, we’ve chosen gentle, controllable
+          movements.
+        </Banner>
+      ) : null}
+      {cycleAdvice?.goEasyOk ? (
+        <Banner tone="info" title={cycleAdvice.title}>
+          {cycleAdvice.training}
+        </Banner>
+      ) : null}
+
+      {/* Today's session: the main action, then its exercises. */}
+      <GuideTarget id="train.today">
+        <Tile tone="hero">
+          <TileHead
+            icon={todays.kind === 'recovery' ? 'leaf' : 'barbell'}
+            label={todays.kind === 'recovery' ? 'Recovery day' : 'Today'}
+            color="onHeroMuted"
+          />
+          <AppText variant="title" color="onHero">
+            {todays.session.title}
+          </AppText>
+          <AppText variant="small" color="onHeroMuted">
+            {todays.session.estMinutes} min · {todays.session.exercises.length}{' '}
+            exercises · works {muscles(todays.session, catalog.exercisesById)}
+          </AppText>
+          {todays.doneToday ? (
+            <View style={[styles.done, { backgroundColor: c.primarySoft }]}>
+              <Ionicons name="checkmark-circle" size={18} color={c.primary} />
+              <AppText variant="small" color="primary">
+                Done for today. Nicely done.
+              </AppText>
+            </View>
+          ) : (
+            <View style={styles.actions}>
+              <View style={styles.grow}>
+                <Button
+                  label="Start workout"
+                  icon="play"
+                  variant="onHero"
+                  onPress={() =>
+                    navigation.navigate('WorkoutSession', {
+                      sessionId: todays.session.id,
+                    })
+                  }
+                />
+              </View>
+              <Button
+                label="Done"
+                variant="secondary"
+                icon="checkmark"
+                accessibilityHint="Mark done without the timer"
+                onPress={() =>
+                  logWorkout({
+                    date: today,
+                    sessionId: todays.session.id,
+                    status: 'done',
+                  })
+                }
+              />
+            </View>
+          )}
+        </Tile>
+      </GuideTarget>
+      <GuideTarget id="train.exercises">
+        <SessionList session={todays.session} onOpen={openExercise} />
+      </GuideTarget>
 
       <GuideTarget id="train.week">
         <BentoRow>
@@ -137,85 +218,6 @@ function Train({ profile }: { profile: Profile }) {
         </BentoRow>
       </GuideTarget>
 
-      {profile.pregnancy ? (
-        <Banner
-          tone="caution"
-          title={
-            profile.pregnancy.stage === 'pregnant'
-              ? 'Pregnancy-safe plan'
-              : 'After-birth plan'
-          }
-        >
-          {pregnancyNote(profile.pregnancy, today)}
-        </Banner>
-      ) : plan.lowImpact ? (
-        <Banner tone="caution" title="Low-impact plan">
-          Based on your safety answers, we’ve chosen gentle, controllable
-          movements.
-        </Banner>
-      ) : null}
-      {cycleAdvice?.goEasyOk ? (
-        <Banner tone="info" title={cycleAdvice.title}>
-          {cycleAdvice.training}
-        </Banner>
-      ) : null}
-
-      {/* Today's session: the main action, then its exercises. */}
-      <GuideTarget id="train.today">
-        <Tile tone="hero">
-          <TileHead
-            icon={todays.kind === 'recovery' ? 'leaf' : 'barbell'}
-            label={todays.kind === 'recovery' ? 'Recovery day' : 'Today'}
-            color="onHeroMuted"
-          />
-          <AppText variant="title" color="onHero">
-            {todays.session.title}
-          </AppText>
-          <AppText variant="small" color="onHeroMuted">
-            ≈ {todays.session.estMinutes} min ·{' '}
-            {todays.session.exercises.length} exercises ·{' '}
-            {muscles(todays.session, catalog.exercisesById)}
-          </AppText>
-          {todays.doneToday ? (
-            <View style={[styles.done, { backgroundColor: c.primarySoft }]}>
-              <Ionicons name="checkmark-circle" size={18} color={c.primary} />
-              <AppText variant="small" color="primary">
-                Done for today. Nicely done.
-              </AppText>
-            </View>
-          ) : (
-            <View style={styles.actions}>
-              <View style={styles.grow}>
-                <Button
-                  label="Start guided workout"
-                  icon="play"
-                  onPress={() =>
-                    navigation.navigate('WorkoutSession', {
-                      sessionId: todays.session.id,
-                    })
-                  }
-                />
-              </View>
-              <Button
-                label="Done"
-                variant="secondary"
-                icon="checkmark"
-                accessibilityHint="Mark done without the timer"
-                onPress={() =>
-                  logWorkout({
-                    date: today,
-                    sessionId: todays.session.id,
-                    status: 'done',
-                  })
-                }
-              />
-            </View>
-          )}
-        </Tile>
-      </GuideTarget>
-      <GuideTarget id="train.exercises">
-        <SessionList session={todays.session} onOpen={openExercise} />
-      </GuideTarget>
 
       {/* The rest of the rotation: one tile per session; tap to see its exercises. */}
       {others.length ? (
@@ -246,7 +248,7 @@ function Train({ profile }: { profile: Profile }) {
                     {s.title}
                   </AppText>
                   <AppText variant="caption" color="textMuted">
-                    ≈ {s.estMinutes} min · {s.exercises.length} exercises
+                    {s.estMinutes} min · {s.exercises.length} exercises
                   </AppText>
                   <AppText
                     variant="caption"
@@ -319,15 +321,14 @@ function Train({ profile }: { profile: Profile }) {
   );
 }
 
-/** The session's main muscle groups, e.g. "quadriceps, glutes, chest". */
+/** The session's main muscle groups in everyday words, e.g. "front of thighs, chest". */
 function muscles(
   session: WorkoutSession,
   byId: Record<string, { primaryMuscles: string[] } | undefined>,
 ) {
-  const all = session.exercises.flatMap(
-    e => byId[e.exerciseId]?.primaryMuscles ?? [],
+  return plainMuscles(
+    session.exercises.flatMap(e => byId[e.exerciseId]?.primaryMuscles ?? []),
   );
-  return [...new Set(all)].slice(0, 3).join(', ');
 }
 
 function SessionList({
@@ -365,11 +366,11 @@ function SessionList({
                 {ex.name}
               </AppText>
               <AppText variant="small" color="textMuted">
-                {e.sets > 1 ? `${e.sets} × ${e.target}` : e.target}
-                {e.restSec ? ` · rest ${e.restSec}s` : ''}
+                {setsLabel(e.sets, e.target)}
+                {e.restSec ? ` · rest ${restLabel(e.restSec)}` : ''}
               </AppText>
               <AppText variant="caption" color="textMuted" numberOfLines={1}>
-                {ex.primaryMuscles.join(', ')}
+                Works {plainMuscles(ex.primaryMuscles)}
               </AppText>
             </View>
             <Ionicons name="chevron-forward" size={18} color={c.textMuted} />

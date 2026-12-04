@@ -70,7 +70,8 @@ describe('Today dashboard (sample profile)', () => {
 
   it('asks why when a meal was skipped and offers a swap (Food tab)', async () => {
     await renderWithProviders(<FoodScreen />);
-    await fireEvent.press(screen.getAllByRole('button', { name: /^Didn't eat / })[0]);
+    await fireEvent.press(screen.getAllByRole('button', { name: /^Change / })[0]);
+    await fireEvent.press(screen.getByText('I didn’t eat this'));
     await fireEvent.press(screen.getByText('No time to cook'));
     expect(screen.getByText('Try one of these instead')).toBeTruthy();
     expect(screen.getByText('Skip without a replacement')).toBeTruthy();

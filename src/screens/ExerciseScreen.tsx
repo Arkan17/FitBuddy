@@ -12,6 +12,7 @@ import {
   useColors,
 } from '@/design';
 import { ExerciseImage } from '@/features/train/ExerciseImage';
+import { plainMuscle } from '@/domain/plain-words';
 import { summarizeSets } from '@/domain/progression';
 import type { RootScreenProps } from '@/navigation/types';
 import { useAppStore } from '@/store/app-store';
@@ -71,14 +72,14 @@ export function ExerciseScreen({ route }: RootScreenProps<'Exercise'>) {
             style={[styles.tag, { backgroundColor: c.primarySoft }]}
           >
             <AppText variant="caption" color="primary">
-              {m}
+              {plainMuscle(m)}
             </AppText>
           </View>
         ))}
         {ex.secondaryMuscles.map(m => (
           <View key={m} style={[styles.tag, { backgroundColor: c.surfaceAlt }]}>
             <AppText variant="caption" color="textMuted">
-              {m}
+              {plainMuscle(m)}
             </AppText>
           </View>
         ))}

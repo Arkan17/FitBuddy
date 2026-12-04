@@ -1,14 +1,16 @@
 import { useNavigation } from '@react-navigation/native';
+import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useCatalog } from '@/catalog/catalog-store';
 import {
   AppText,
-  BentoRow,
   Button,
+  Card,
   ProgressBar,
   Screen,
+  SectionHeader,
   Tile,
   TileHead,
   space,
@@ -28,7 +30,7 @@ import { AddFoodSheet } from '@/features/meals/AddFoodSheet';
 import { MealChecklist } from '@/features/meals/MealChecklist';
 import { ShoppingListSheet } from '@/features/meals/ShoppingListSheet';
 import { useDayMeals } from '@/features/meals/use-day-meals';
-import { AddFoodTile } from '@/features/today/bento';
+import { ShortcutRow } from '@/features/today/DayPlan';
 import type { TabScreenProps } from '@/navigation/types';
 import { useAppStore } from '@/store/app-store';
 
@@ -55,6 +57,7 @@ function Food({ profile }: { profile: Profile }) {
   const [showShoppingList, setShowShoppingList] = useState(false);
   const [showFasting, setShowFasting] = useState(false);
   const [showAllKitchen, setShowAllKitchen] = useState(false);
+  const [showKitchen, setShowKitchen] = useState(false);
   const navigation = useNavigation<TabScreenProps<'Food'>['navigation']>();
   const familyCount = useAppStore(s => s.family.length);
   const fastingToday = isFastingDay(profile.fasting, date)
@@ -108,7 +111,7 @@ function Food({ profile }: { profile: Profile }) {
                 {totals.eaten.kcal.mid}
               </AppText>
               <AppText variant="caption" color="onHeroMuted">
-                of {totals.planned.kcal.mid} kcal planned
+                of {totals.planned.kcal.mid} kcal
               </AppText>
             </View>
             <View style={styles.metric}>
@@ -125,54 +128,9 @@ function Food({ profile }: { profile: Profile }) {
             color="accent"
           />
           <AppText variant="caption" color="onHeroMuted">
-            {eatenCount} of {activeCount} items eaten{isToday ? ' today' : ''}
+            {eatenCount} of {activeCount} foods eaten{isToday ? ' today' : ''}
           </AppText>
         </Tile>
-      </GuideTarget>
-
-      <GuideTarget id="food.tools" style={styles.stack}>
-        <BentoRow>
-          <Tile
-            onPress={() => navigation.navigate('FamilyKitchen')}
-            accessibilityLabel="Family kitchen"
-          >
-            <TileHead icon="people" label="Family" color="primary" chevron />
-            <AppText variant="heading">Family kitchen</AppText>
-            <AppText variant="caption" color="textMuted">
-              {familyCount
-                ? `How much to cook for ${familyCount + 1}`
-                : 'One pot, everyone’s portion'}
-            </AppText>
-          </Tile>
-          <Tile
-            tone={fastingToday ? 'accentSoft' : 'surface'}
-            onPress={() => setShowFasting(true)}
-            accessibilityLabel="Vrat and roza mode"
-          >
-            <TileHead icon="moon" label="Fasting" color="accent" chevron />
-            <AppText variant="heading">Vrat & roza</AppText>
-            <AppText variant="caption" color="textMuted">
-              {fastingToday
-                ? `${fastingToday.label} is on`
-                : upcoming
-                ? `${upcoming.label} coming up`
-                : 'Navratri, Ramadan, Ekadashi…'}
-            </AppText>
-          </Tile>
-        </BentoRow>
-        <BentoRow>
-          <Tile
-            onPress={() => setShowShoppingList(true)}
-            accessibilityLabel="Mandi list"
-          >
-            <TileHead icon="cart" label="Shopping" color="primary" chevron />
-            <AppText variant="heading">Mandi list</AppText>
-            <AppText variant="caption" color="textMuted">
-              What to buy for this week’s meals
-            </AppText>
-          </Tile>
-          <AddFoodTile onPress={() => setShowAddFood(true)} />
-        </BentoRow>
       </GuideTarget>
 
       {giSwaps.length ? (
@@ -203,14 +161,43 @@ function Food({ profile }: { profile: Profile }) {
         />
       </GuideTarget>
 
-      {/* Your kitchen: a short preview; the full list on request. */}
-      <Tile>
-        <TileHead
-          icon="home"
-          label={`Your kitchen · ${kitchen.length} foods`}
-          color="primary"
-        />
-        {shownKitchen.map(key => {
+      <SectionHeader title="Kitchen helpers" />
+      <ShortcutRow
+        items={[
+          {
+            key: 'family',
+            icon: 'people-outline',
+            label: familyCount ? `Cook for ${familyCount + 1}` : 'Family kitchen',
+            onPress: () => navigation.navigate('FamilyKitchen'),
+          },
+          {
+            key: 'fasting',
+            icon: 'moon-outline',
+            label: fastingToday ? `${fastingToday.label} on` : upcoming ? `${upcoming.label} soon` : 'Vrat & roza',
+            onPress: () => setShowFasting(true),
+          },
+          { key: 'shopping', icon: 'cart-outline', label: 'Mandi list', onPress: () => setShowShoppingList(true) },
+          { key: 'add', icon: 'add-circle-outline', label: 'Add food', onPress: () => setShowAddFood(true) },
+        ]}
+      />
+
+      {/* Calories in the foods they cook at home: collapsed until asked for. */}
+      <Card>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showKitchen }}
+          onPress={() => setShowKitchen(v => !v)}
+          style={styles.kitchenHead}>
+          <Ionicons name="home-outline" size={20} color={c.primary} />
+          <View style={styles.flex}>
+            <AppText variant="bodyStrong">How much is in your food?</AppText>
+            <AppText variant="small" color="textMuted">
+              Calories and protein in the {kitchen.length} foods you cook at home
+            </AppText>
+          </View>
+          <Ionicons name={showKitchen ? 'chevron-up' : 'chevron-down'} size={18} color={c.textMuted} />
+        </Pressable>
+        {showKitchen ? shownKitchen.map(key => {
           const food = foodsByKey[key];
           const e = estimateItem(
             { foodKey: key, unitKey: food.units[0].key, quantity: 1 },
@@ -236,8 +223,8 @@ function Food({ profile }: { profile: Profile }) {
               </View>
             </View>
           );
-        })}
-        {kitchen.length > KITCHEN_PREVIEW ? (
+        }) : null}
+        {showKitchen && kitchen.length > KITCHEN_PREVIEW ? (
           <Button
             label={showAllKitchen ? 'Show less' : `Show all ${kitchen.length}`}
             variant="ghost"
@@ -245,10 +232,12 @@ function Food({ profile }: { profile: Profile }) {
             onPress={() => setShowAllKitchen(v => !v)}
           />
         ) : null}
-        <AppText variant="caption" color="textMuted">
-          Typical home portions. Real values vary with recipe and oil.
-        </AppText>
-      </Tile>
+        {showKitchen ? (
+          <AppText variant="caption" color="textMuted">
+            Typical home portions. Real values vary with recipe and oil.
+          </AppText>
+        ) : null}
+      </Card>
 
       <AddFoodSheet
         visible={showAddFood}
@@ -289,4 +278,5 @@ const styles = StyleSheet.create({
   },
   flex: { flex: 1 },
   values: { alignItems: 'flex-end', gap: space.xxs },
+  kitchenHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
 });

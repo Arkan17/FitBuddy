@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useCatalog } from '@/catalog/catalog-store';
 import type { MealSlot, SkipReason } from '@/catalog/types';
-import { AppText, Button, Card, ChoiceCard, Sheet, radius, space, useColors } from '@/design';
+import { AppText, Button, Card, ChoiceCard, Sheet, Stepper, radius, space, useColors } from '@/design';
 import { formatQuantity } from '@/domain/foods';
 import { suggestSubstitutes, type MealPlanItem, type SubstituteOption } from '@/domain/meal-plan';
 import { estimateItem, findUnit } from '@/domain/nutrition';
@@ -32,6 +32,8 @@ interface Props {
 /** Today's meals as a checklist: tick what you ate; say why you didn't and get a substitute. */
 export function MealChecklist({ profile, date, items, slotLabels }: Props) {
   const [skipping, setSkipping] = useState<MealPlanItem | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = items.find((i) => i.id === editingId) ?? null;
   const slots = SLOT_ORDER.filter((s) => items.some((i) => i.slot === s));
 
   return (
@@ -44,9 +46,18 @@ export function MealChecklist({ profile, date, items, slotLabels }: Props) {
           date={date}
           items={items.filter((i) => i.slot === slot)}
           all={items}
-          onSkip={setSkipping}
+          onEdit={(i) => setEditingId(i.id)}
         />
       ))}
+      <ItemSheet
+        date={date}
+        item={editing}
+        onClose={() => setEditingId(null)}
+        onSkip={(i) => {
+          setEditingId(null);
+          setSkipping(i);
+        }}
+      />
       <SkipSheet profile={profile} date={date} item={skipping} items={items} onClose={() => setSkipping(null)} />
     </>
   );
@@ -58,14 +69,14 @@ function SlotCard({
   date,
   items,
   all,
-  onSkip,
+  onEdit,
 }: {
   slot: MealSlot;
   label?: string;
   date: ISODate;
   items: MealPlanItem[];
   all: MealPlanItem[];
-  onSkip: (i: MealPlanItem) => void;
+  onEdit: (i: MealPlanItem) => void;
 }) {
   const c = useColors();
   const meta = SLOT_META[slot];
@@ -77,22 +88,21 @@ function SlotCard({
         <AppText variant="bodyStrong" style={styles.flex}>
           {label ?? meta.label}
         </AppText>
-        <AppText variant="caption" color="textMuted">
-          {done}/{items.length} done
+        <AppText variant="caption" color={done === items.length ? 'primary' : 'textMuted'}>
+          {done === items.length ? 'Done' : `${done} of ${items.length}`}
         </AppText>
       </View>
       {items.map((item) => (
-        <ItemRow key={item.id} date={date} item={item} all={all} onSkip={onSkip} />
+        <ItemRow key={item.id} date={date} item={item} all={all} onEdit={onEdit} />
       ))}
     </Card>
   );
 }
 
-function ItemRow({ date, item, all, onSkip }: { date: ISODate; item: MealPlanItem; all: MealPlanItem[]; onSkip: (i: MealPlanItem) => void }) {
+function ItemRow({ date, item, all, onEdit }: { date: ISODate; item: MealPlanItem; all: MealPlanItem[]; onEdit: (i: MealPlanItem) => void }) {
   const c = useColors();
   const { foodsByKey, skipReasons } = useCatalog();
   const setMealStatus = useAppStore((s) => s.setMealStatus);
-  const updateMealQuantity = useAppStore((s) => s.updateMealQuantity);
   const removeMealItem = useAppStore((s) => s.removeMealItem);
   const food = foodsByKey[item.foodKey];
   const unit = findUnit(food, item.unitKey);
@@ -124,36 +134,11 @@ function ItemRow({ date, item, all, onSkip }: { date: ISODate; item: MealPlanIte
         />
       </Pressable>
       <View style={styles.flex}>
-        <View style={styles.nameAndQty}>
-          <AppText variant="bodyStrong" color={skipped ? 'textMuted' : 'text'} style={skipped && styles.struck}>
-            {food.name}
-          </AppText>
-          {!skipped ? (
-            <View style={styles.qtyControl}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Decrease quantity"
-                hitSlop={6}
-                disabled={item.quantity <= 0.5}
-                onPress={() => updateMealQuantity(date, item.id, Math.max(0.5, Math.round((item.quantity - (item.quantity <= 1 ? 0.5 : 1)) * 10) / 10))}
-                style={[styles.miniBtn, { backgroundColor: c.surfaceAlt }]}>
-                <Ionicons name="remove" size={12} color={c.text} />
-              </Pressable>
-              <AppText variant="caption">{formatQuantity(item.quantity)}</AppText>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Increase quantity"
-                hitSlop={6}
-                disabled={item.quantity >= 10}
-                onPress={() => updateMealQuantity(date, item.id, Math.min(10, Math.round((item.quantity + (item.quantity < 1 ? 0.5 : 1)) * 10) / 10))}
-                style={[styles.miniBtn, { backgroundColor: c.surfaceAlt }]}>
-                <Ionicons name="add" size={12} color={c.text} />
-              </Pressable>
-            </View>
-          ) : null}
-        </View>
+        <AppText variant="bodyStrong" color={skipped || eaten ? 'textMuted' : 'text'} style={skipped && styles.struck}>
+          {food.name}
+        </AppText>
         <AppText variant="caption" color="textMuted">
-          {unit.label.replace(/^1 /, '')} · ≈{est.kcal.mid} kcal · {Math.round(est.proteinG.mid)} g protein
+          {formatQuantity(item.quantity)} {unit.label.replace(/^1 /, '')} · {est.kcal.mid} kcal · {Math.round(est.proteinG.mid)} g protein
         </AppText>
         {replaces ? (
           <AppText variant="caption" color="accent">
@@ -162,7 +147,7 @@ function ItemRow({ date, item, all, onSkip }: { date: ISODate; item: MealPlanIte
         ) : null}
         {skipped ? (
           <AppText variant="caption" color="danger">
-            Skipped · {reason}
+            Didn’t eat · {reason}
           </AppText>
         ) : null}
       </View>
@@ -172,19 +157,48 @@ function ItemRow({ date, item, all, onSkip }: { date: ISODate; item: MealPlanIte
             Undo
           </AppText>
         </Pressable>
-      ) : !eaten ? (
+      ) : (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Didn't eat ${food.name}`}
-          onPress={() => onSkip(item)}
+          accessibilityLabel={`Change ${food.name}`}
+          accessibilityHint="Change the amount, or say you didn’t eat it"
+          onPress={() => onEdit(item)}
           hitSlop={8}
-          style={[styles.skipBtn, { backgroundColor: c.surfaceAlt }]}>
+          style={[styles.editBtn, { backgroundColor: c.surfaceAlt }]}>
+          <Ionicons name="create-outline" size={16} color={c.textMuted} />
           <AppText variant="caption" color="textMuted">
-            Didn’t eat
+            Change
           </AppText>
         </Pressable>
-      ) : null}
+      )}
     </View>
+  );
+}
+
+/** One plan item up close: how much, and "I didn't eat this". */
+function ItemSheet({ date, item, onClose, onSkip }: { date: ISODate; item: MealPlanItem | null; onClose: () => void; onSkip: (i: MealPlanItem) => void }) {
+  const { foodsByKey } = useCatalog();
+  const updateMealQuantity = useAppStore((s) => s.updateMealQuantity);
+  const food = item ? foodsByKey[item.foodKey] : undefined;
+  if (!item || !food) return <Sheet visible={false} title="" onClose={onClose}>{null}</Sheet>;
+  const unit = findUnit(food, item.unitKey);
+  const est = estimateItem(item, foodsByKey);
+  const step = (dir: 1 | -1) => {
+    const q = item.quantity;
+    const next = dir > 0 ? q + (q < 1 ? 0.5 : 1) : q - (q <= 1 ? 0.5 : 1);
+    updateMealQuantity(date, item.id, Math.min(10, Math.max(0.5, Math.round(next * 10) / 10)));
+  };
+  return (
+    <Sheet visible title={food.name} subtitle={`${est.kcal.mid} kcal · ${Math.round(est.proteinG.mid)} g protein`} onClose={onClose}>
+      <Stepper label={unit.label.replace(/^1 /, '')} value={formatQuantity(item.quantity)} onDecrement={() => step(-1)} onIncrement={() => step(1)} />
+      <AppText variant="caption" color="textMuted">
+        Ate more or less than planned? Change the amount so today’s numbers stay right.
+      </AppText>
+      {item.status === 'pending' ? (
+        <Button label="I didn’t eat this" icon="close-circle-outline" variant="secondary" onPress={() => onSkip(item)} />
+      ) : null}
+      <Button label="Done" onPress={onClose} />
+    </Sheet>
   );
 }
 
@@ -315,11 +329,8 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   struck: { textDecorationLine: 'line-through' },
-  skipBtn: { paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.pill },
+  editBtn: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.pill },
   textBtn: { paddingHorizontal: space.sm, paddingVertical: space.sm },
   option: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.md, borderWidth: 1 },
   badge: { paddingHorizontal: space.sm, paddingVertical: space.xxs, borderRadius: radius.pill },
-  nameAndQty: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-  qtyControl: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  miniBtn: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });

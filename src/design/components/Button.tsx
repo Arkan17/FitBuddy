@@ -6,7 +6,8 @@ import { useColors } from '../theme';
 import { HIT_TARGET, radius, space } from '../tokens';
 import { AppText } from './AppText';
 
-type Variant = 'primary' | 'secondary' | 'ghost';
+/** `onHero`: the main action on a dark teal hero block, where `primary` would vanish. */
+type Variant = 'primary' | 'secondary' | 'ghost' | 'onHero';
 
 interface ButtonProps {
   label: string;
@@ -22,8 +23,9 @@ interface ButtonProps {
 export function Button({ label, onPress, variant = 'primary', icon, loading, disabled, accessibilityHint, compact }: ButtonProps) {
   const c = useColors();
   const inactive = disabled || loading;
-  const bg = variant === 'primary' ? c.primary : variant === 'secondary' ? c.primarySoft : 'transparent';
-  const fg = variant === 'primary' ? 'onPrimary' : 'primary';
+  const bg =
+    variant === 'primary' ? c.primary : variant === 'secondary' ? c.primarySoft : variant === 'onHero' ? c.heroAccent : 'transparent';
+  const fg = variant === 'primary' ? 'onPrimary' : variant === 'onHero' ? 'hero' : 'primary';
 
   return (
     <Pressable
