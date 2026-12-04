@@ -44,6 +44,8 @@ export async function createInvite(): Promise<string> {
 export async function acceptInvite(code: string): Promise<string> {
   const { data, error } = await supabase.rpc('accept_buddy_invite', { invite_code: code.trim().toUpperCase() });
   if (error) fail(error);
+  // A wrong or expired code comes back as null rather than an error, so the server can count it.
+  if (data === null) throw new Error('That code is wrong or has expired');
   return data as string;
 }
 

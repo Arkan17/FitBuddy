@@ -71,3 +71,26 @@ describe('Settings reminders', () => {
     expect(useAppStore.getState().profile?.reminders.water).toBe(true);
   });
 });
+
+describe('Settings edit profile', () => {
+  it('drops unsaved edits on close and never saves stale values', async () => {
+    const age = useAppStore.getState().profile!.age;
+    await renderWithProviders(<SettingsScreen />);
+
+    // Change the age, then close without saving.
+    await fireEvent.press(screen.getByText('Edit'));
+    await fireEvent.press(screen.getByLabelText('Increase Age'));
+    expect(screen.getByText(`${age + 1} yrs`)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Close'));
+
+    // The profile changes elsewhere while Settings stays open.
+    await act(async () => useAppStore.getState().updateProfile({ daysPerWeek: 5 }));
+
+    // Reopening shows the saved profile, and saving keeps both values.
+    await fireEvent.press(screen.getByText('Edit'));
+    expect(screen.getByText(`${age} yrs`)).toBeTruthy();
+    expect(screen.getByText('5 days')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Save Changes'));
+    expect(useAppStore.getState().profile).toMatchObject({ age, daysPerWeek: 5 });
+  });
+});

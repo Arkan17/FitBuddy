@@ -1,111 +1,100 @@
-# FitBuddy AI — Architecture & Plan
+# FitBuddy — Architecture
 
-Status: Phase 2 foundation (onboarding + dashboard on mock/local data). Backend not yet wired.
+FitBuddy is a bare React Native app (React Native CLI, not Expo) with an optional Supabase
+backend. It works fully offline; an account adds backup and multi-device sync.
 
 ## 1. Principles
 
 1. **Home-food-first.** Every nutrition feature starts from what the user already eats and has at home. Additions are optional, ranked by affordability and cultural fit. Whey, supplements and chicken are never auto-recommended.
 2. **Honest numbers.** All nutrition values are *estimates* carrying a low–high range and a source (`estimated` vs `verified`). The UI always labels them. No photo-based nutrient or body-fat inference.
 3. **Safe by default.** Calorie deficits are capped, intakes have floors, safety screening gates intensity, and medical red flags route to "talk to a doctor".
-4. **Useful offline, without AI.** Every feature has a deterministic, rule-based path. AI is an optional enhancement behind a server-side proxy.
+4. **Useful offline, without AI.** Every feature, the coach included, is deterministic and rule-based and runs on the device. There is no LLM and no AI service.
 5. **Encouraging tone.** No shame-based copy. Streaks forgive rest days and misses; we celebrate consistency, not perfection.
 6. **Pure domain core.** Calculations live in `src/domain` as pure TypeScript functions with unit tests; UI never does math inline.
 
-## 2. Stack (verified installed versions are in the final report / package.json)
+## 2. Stack
 
-| Concern | Choice | Why |
-|---|---|---|
-| App | Expo SDK 57, React Native 0.86, React 19.2, TypeScript 6 | Current stable SDK (released 2026‑06‑30) |
-| Navigation | Expo Router (file-based, typed routes) | Required; deep-link ready |
-| State | Zustand + `persist` middleware on AsyncStorage | Tiny, no boilerplate, easy to test, works with selectors |
-| Validation | Zod | Validates onboarding input, persisted state and **AI structured outputs** |
-| Backend | Supabase (Auth + Postgres + RLS) | Phase 4; client gets only the anon key via `EXPO_PUBLIC_*` |
-| AI | Provider-independent `CoachProvider` interface; real providers run in a Supabase Edge Function | Keys never ship in the client |
-| Reminders | `expo-notifications` local DAILY triggers | Works in Expo Go for local notifications |
-| Tests | jest-expo + Jest | Domain logic first, components later |
-| Fonts | Fraunces (display) + Manrope (UI) via `@expo-google-fonts` | Warm, distinctive, readable |
+See `package.json` for exact versions.
+
+| Concern | Choice |
+|---|---|
+| App | React Native 0.86 (CLI), React 19.2, TypeScript |
+| Navigation | React Navigation 7: native stack (`RootNavigator`) + bottom tabs (`TabNavigator`) |
+| State | Zustand + `persist` on AsyncStorage (`src/store/app-store.ts`) |
+| Validation | Zod (profile and persisted state) |
+| Backend | Supabase: email one-time-code auth, Google / Apple sign-in, Postgres with Row Level Security |
+| Notifications | `react-native-notify-kit` (local reminders, workout alarm) |
+| Health data | HealthKit (`@kingstinct/react-native-healthkit`) and Health Connect (`react-native-health-connect`) |
+| Voice | `@mhpdev/react-native-speech` (workout cues) |
+| Widgets | Native home-screen widgets: `ios/FitBuddyWidget` (Swift) and `android/.../widget` (Kotlin), fed by `services/widget.ts` |
+| Tests | Jest + React Native Testing Library |
+| Fonts | Fraunces (display) + Manrope (UI), bundled in `assets/fonts` |
 
 ## 3. Directory structure
 
 ```
-FitBuddy/
-  docs/ARCHITECTURE.md
-  supabase/migrations/        SQL schema + RLS (Phase 4, drafted now)
+app/
+  App.tsx                  Root: providers, auth listener, launch sync
+  docs/                    This file, privacy policy
+  supabase/
+    migrations/            Schema + RLS, applied in order
+    functions/delete-account/  Edge Function: deletes the caller's account (service role lives only here)
+    seed/, seed.sql        Reference data (foods, habits, exercises …)
+  scripts/                 build-seed.mjs, db-apply.mjs
   src/
-    app/                      Routes only (Expo Router)
-      _layout.tsx             Root stack, fonts, hydration gate
-      index.tsx               Redirects → onboarding or tabs
-      onboarding/             Multi-step onboarding
-      (tabs)/                 Today · Food · Train · Habits · Coach
-    design/                   Tokens, theme hook, primitives (Text, Button, Card, Chip, …)
-    domain/                   Pure logic + __tests__
-      profile.ts              Zod schemas & types
-      energy.ts               BMR/TDEE/targets with safety caps
-      nutrition.ts            Meal estimation with ranges, protein-gap suggestions
-      streaks.ts              Forgiving streak & weekly consistency
-      workouts.ts             Plan selection, missed-session handling
-      safety.ts               Screening → advisory level
-    data/                     Static catalogues (household foods, exercises) + mock data
-    store/                    Zustand stores (profile, logs)
-    services/
-      ai/                     CoachProvider interface, offline rule-based provider, output validation
-      notifications/          (Phase 4) reminder scheduling
-      supabase/               (Phase 4) client + repositories
+    config/                env.ts (gitignored; copy env.example.ts), version.ts
+    design/                Tokens, theme hook, primitives (AppText, Button, Card, Sheet, Tile …)
+    domain/                Pure logic + __tests__ (energy, nutrition, workouts, progression, coach, fasting, …)
+    catalog/               Exercise catalogue (bundled JSON + store)
+    features/              Feature components and hooks, grouped by area (today, meals, train, coach, …)
+    screens/               One file per navigation screen
+    navigation/            RootNavigator (stack), TabNavigator (Today · Food · Train · Habits · Coach), types
+    services/              Side effects: Supabase client, sync, pull, account, reminders, health, widget, export …
+    store/                 app-store.ts (single persisted Zustand store)
 ```
 
-## 4. Screen map
+## 4. Navigation
 
-```
-/                     → redirect
-/onboarding           steps: welcome → basics → goal → training → equipment → food → schedule → safety → summary
-/(tabs)/              Today: greeting, plan targets, today's workout, suggested home meals, habits, consistency
-/(tabs)/food          Household meal logging, portion picker, estimates vs verified, swaps        (Phase 4)
-/(tabs)/train         Plan, exercise library, sets/reps, rest timer, completion                   (Phase 4)
-/(tabs)/habits        Reminders, sleep, weight log, weekly check-in                               (Phase 4)
-/(tabs)/coach         AI coach (offline rules without key); proposals require confirmation        (Phase 4)
-/settings             Profile edit, reminders, privacy, data export/delete                        (Phase 4)
-```
+- **Before onboarding:** `Intro` (first launch), then `Account` when a login is required, then `Onboarding`.
+- **Tabs:** Today, Food, Train, Habits, Coach.
+- **Stack screens:** Settings, Exercise, FamilyKitchen, Buddies, CustomWorkout, HealthProfile, History, Programs, Account.
+- **Full-screen modals:** WorkoutSession, Alarm, ProgramComplete.
 
-## 5. Data model (Postgres, all user tables RLS `auth.uid() = user_id`)
+## 5. Data and sync
 
-- `profiles` (user_id PK→auth.users, display_name, birth_year, sex, height_cm, goal, experience, training_location, days_per_week, activity_level, diet_type, budget_tier, wake_time, sleep_time, safety_flags jsonb, created_at, updated_at)
-- `household_foods` (id, user_id, food_key, custom_name, is_available)
-- `equipment` (user_id, item) — or array column on profiles
-- `meal_logs` (id, user_id, logged_on date, meal_slot, created_at)
-- `meal_log_items` (id, meal_log_id, user_id, food_key, portion_key, quantity, source `estimated|verified`, kcal_low/mid/high, protein_low/mid/high, label_kcal, label_protein)
-- `weight_logs` (id, user_id, logged_on, weight_kg)
-- `sleep_logs`, `habit_checks` (user_id, date, habit_key, done)
-- `workout_sessions` (id, user_id, planned_on, status `done|partial|skipped|recovery`, notes) + `workout_sets`
-- `weekly_checkins` (user_id, week_start, energy, hunger, sleep_quality, notes)
-- `reminders` (user_id, kind, hour, minute, enabled)
-- `coach_proposals` (id, user_id, payload jsonb validated, status `pending|accepted|rejected`) — audit trail for consequential AI changes
+**Local-first.** The device store is the source of truth for the UI. Every change is queued in an
+outbox (`services/sync.ts`, persisted) and pushed to Supabase when online:
 
-Reference data (`foods`, `exercises`) are public read-only tables. The service-role key is only used in Edge Functions.
+- Temporary failures (offline, timeouts) retry with exponential backoff (5 s → 5 min).
+- Permanent failures (Postgres classes 22/23/42, PostgREST 1xx/2xx) move to a `failed` list the user can retry or discard, so they don't block the queue.
+- Rows carry `updated_at`; the `keep_newest` trigger keeps the newest copy, so an old device can't overwrite newer data.
+- Sign-out refuses while changes are unsent. Logging into an account that already has data replaces the device's data and drops queued changes.
+- `services/pull.ts` downloads an account onto a new device (paged, 1000 rows per request).
 
-## 6. AI coach design
+**Tables** (see `supabase/migrations` for columns). Every user table has `force row level security` and owner-only policies (`auth.uid() = user_id`).
 
-```
-UI → CoachProvider.ask(context) → CoachResponse (zod-validated)
-        ├─ OfflineRulesProvider (default; no key needed)
-        └─ RemoteProvider → Supabase Edge Function → LLM vendor (key server-side)
-```
-- Context = minimal profile + household foods + recent logs (no free-text PII beyond what's needed).
-- Response contains `message` plus optional typed `proposals` (e.g. `adjust_calorie_target`, `swap_food`). Proposals are validated against schemas *and* safety limits (same `energy.ts` caps) and require explicit user confirmation before applying.
-- Invalid output → discarded, user sees the rule-based answer.
+| Kind | Tables |
+|---|---|
+| User data (synced) | `profiles`, `meal_plan_items`, `habit_checks`, `workout_sessions`, `exercise_logs`, `weight_logs`, `sleep_logs`, `water_logs`, `weekly_checkins`, `family_members`, `body_measurements`, `custom_foods` |
+| Reference (public read) | `foods`, `exercises`, `habits`, `focus_areas`, `skip_reasons` |
+| Buddies | `buddy_invites`, `buddy_links`, `buddy_nudges`, `buddy_invite_attempts` (max 10 wrong codes per hour), used only through `security definer` functions |
+| Telemetry | `client_errors`, `app_events` (insert-only), `app_config` (public read). The app does not use these yet. |
 
-## 7. Implementation sequence
+Progress photos never leave the device.
 
-1. ✅ Environment inspection, plan (this doc)
-2. ✅ Foundation: project, design system, domain core + tests, onboarding, Today dashboard on local state
-3. ✅ Verify: typecheck, lint, tests, export bundle
-4. Next, each a separate reviewable change:
-   - **M1 Nutrition engine**: food catalogue expansion, meal log screen with portion picker, estimated vs verified entries, protein-gap swaps
-   - **M2 Workouts**: exercise library, session player with sets/reps/rest timer, missed-session/recovery logic
-   - **M3 Habits & reminders**: expo-notifications scheduling, sleep, weight logs, weekly check-in
-   - **M4 Supabase**: auth (email OTP), migrations + RLS, repository layer, local→remote sync
-   - **M5 AI coach**: provider interface wiring, Edge Function proxy, proposal confirmation UI
+**Account deletion:** the `delete-account` Edge Function identifies the caller from their token
+and deletes the auth user; every table cascades.
 
-## 8. Retention & differentiation features
+## 6. Coach
+
+The coach (`domain/coach.ts`, `domain/coach-text.ts`, `screens/CoachScreen.tsx`) is an action hub,
+not a chatbot. It picks a "right now" nudge from today's data, offers cards for common questions
+(English and Hinglish), and matches free-text questions by keyword. Answers use the user's own plan
+(targets, pending meals, workout, streak). An answer can carry a typed proposal that is applied only
+after the user taps to confirm; today the only one produced is `adjust_workout_days`. Calorie
+changes go through the weekly check-in (`domain/checkin.ts`), capped by `energy.ts`.
+
+## 7. Retention & differentiation features
 
 All rule-based and offline; logic lives in `src/domain` with tests.
 

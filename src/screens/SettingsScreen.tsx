@@ -1,17 +1,10 @@
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  Alert,
-  AppState,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Switch,
-  View,
-} from 'react-native';
+import { Alert, AppState, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { useCatalog } from '@/catalog/catalog-store';
+import { APP_VERSION } from '@/config/version';
 import {
   AppText,
   Banner,
@@ -19,23 +12,15 @@ import {
   Button,
   Chip,
   Screen,
-  Sheet,
-  Stepper,
   Tile,
   TileHead,
   space,
   useColors,
 } from '@/design';
-import {
-  CONDITION_LABELS,
-  GOAL_LABELS,
-  type Goal,
-  type ReminderPrefs,
-  type TrainingLocation,
-} from '@/domain/profile';
+import { CONDITION_LABELS, GOAL_LABELS, type ReminderPrefs } from '@/domain/profile';
 import { toISODate } from '@/domain/streaks';
-import { trainingWeekdays } from '@/domain/workouts';
-import { formatTime, shiftTime } from '@/features/onboarding/flow';
+import { EditProfileSheet } from '@/features/settings/EditProfileSheet';
+import { HealthSyncTile, SyncTile, WorkoutAlarmTile } from '@/features/settings/SettingsTiles';
 import { ProgramTile } from '@/features/today/bento';
 import type { RootScreenProps } from '@/navigation/types';
 import {
@@ -52,26 +37,10 @@ import {
   startOver as startOverEverywhere,
   useAuth,
 } from '@/services/account';
-import { refreshHealth } from '@/features/health/use-health-sync';
 import { exportData, type ExportKind } from '@/services/export';
-import {
-  connectHealth,
-  healthAvailability,
-  installHealthConnect,
-  openHealthSettings,
-} from '@/services/health';
 import { forgetGoogleAccount } from '@/services/social-login';
 import { isBackendConfigured } from '@/services/supabase';
-import {
-  discardFailed,
-  retryFailed,
-  useFailedSync,
-  usePendingSyncCount,
-  useSyncError,
-} from '@/services/sync';
 import { useAppStore } from '@/store/app-store';
-
-const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 const NUDGES: {
   key: Exclude<keyof ReminderPrefs, 'workout'>;
@@ -101,30 +70,8 @@ export function SettingsScreen() {
   const updateProfile = useAppStore(s => s.updateProfile);
   const accountEmail = useAuth(s => s.email);
   const loggedIn = useAuth(s => s.userId !== null);
-  const healthLinked = useAppStore(s => s.healthLinked);
-  const setHealthLinked = useAppStore(s => s.setHealthLinked);
-  const pendingSync = usePendingSyncCount();
-  const failedSync = useFailedSync();
-  const syncError = useSyncError();
   const [perms, setPerms] = useState<AlarmPermissions | null>(null);
   const [showEditProfile, setShowEditProfile] = useState(false);
-
-  // Edit profile draft state
-  const [editWeight, setEditWeight] = useState(profile ? profile.weightKg : 70);
-  const [editHeight, setEditHeight] = useState(
-    profile ? profile.heightCm : 170,
-  );
-  const [editAge, setEditAge] = useState(profile ? profile.age : 25);
-  const [editGoal, setEditGoal] = useState<Goal>(
-    profile ? profile.goal : 'fat_loss',
-  );
-  const [editLocation, setEditLocation] = useState<TrainingLocation>(
-    profile ? profile.location : 'home',
-  );
-  const [editDays, setEditDays] = useState(profile ? profile.daysPerWeek : 3);
-  const [editMinutes, setEditMinutes] = useState(
-    profile ? profile.sessionMinutes : 30,
-  );
 
   const refreshPerms = useCallback(() => {
     getAlarmPermissions()
@@ -203,16 +150,6 @@ export function SettingsScreen() {
       ],
     );
 
-  const confirmDiscardFailed = () =>
-    Alert.alert(
-      'Skip these changes?',
-      'They stay on this phone but won’t be in your backup or on your other devices.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Skip', style: 'destructive', onPress: discardFailed },
-      ],
-    );
-
   const confirmDelete = () => {
     Alert.alert(
       'Delete your account?',
@@ -231,57 +168,6 @@ export function SettingsScreen() {
   if (!profile) return null;
   const alarmOn = profile.reminders.workout;
 
-  const healthName = Platform.OS === 'ios' ? 'Apple Health' : 'Health Connect';
-  const setHealth = async (on: boolean) => {
-    if (!on) {
-      setHealthLinked(false);
-      Alert.alert(
-        'Health sync is off',
-        `FitBuddy has stopped reading. To remove its access completely, open ${healthName}.`,
-        [
-          { text: 'OK', style: 'cancel' },
-          { text: `Open ${healthName}`, onPress: openHealthSettings },
-        ],
-      );
-      return;
-    }
-    const available = await healthAvailability();
-    if (available === 'missing' || available === 'update') {
-      Alert.alert(
-        available === 'missing'
-          ? 'Install Health Connect'
-          : 'Update Health Connect',
-        'Health Connect is the Android app that shares steps and sleep from your phone and watch (Noise, boAt, Samsung, Fitbit and others).',
-        [
-          { text: 'Not now', style: 'cancel' },
-          {
-            text: available === 'missing' ? 'Install' : 'Update',
-            onPress: installHealthConnect,
-          },
-        ],
-      );
-      return;
-    }
-    if (available !== 'ok')
-      return Alert.alert(
-        'Not available',
-        `${healthName} isn’t available on this device.`,
-      );
-    try {
-      if (!(await connectHealth()))
-        return Alert.alert(
-          'No access given',
-          `Allow FitBuddy to read steps, active calories or sleep in ${healthName}.`,
-        );
-      setHealthLinked(true);
-      refreshHealth(true);
-    } catch (e) {
-      Alert.alert(
-        'Couldn’t connect',
-        e instanceof Error ? e.message : String(e),
-      );
-    }
-  };
 
   const nudgesOn = NUDGES.some(n => profile.reminders[n.key]);
   const setNudge = async (key: (typeof NUDGES)[number]['key'], on: boolean) => {
@@ -307,19 +193,6 @@ export function SettingsScreen() {
       'Test alarm set',
       'It will ring in 5 seconds. Lock your phone to see the full-screen alarm.',
     );
-  };
-
-  const handleSaveProfile = () => {
-    updateProfile({
-      weightKg: editWeight,
-      heightCm: editHeight,
-      age: editAge,
-      goal: editGoal,
-      location: editLocation,
-      daysPerWeek: editDays,
-      sessionMinutes: editMinutes,
-    });
-    setShowEditProfile(false);
   };
 
   const rows: [string, string][] = [
@@ -356,15 +229,6 @@ export function SettingsScreen() {
 
   const showAccount = isBackendConfigured && !isDemo && loggedIn;
   const canBackUp = isBackendConfigured && !isDemo && !loggedIn;
-  const syncLine = isDemo
-    ? 'Sample profile · stays on this phone'
-    : !isBackendConfigured
-    ? 'Stored only on this phone'
-    : canBackUp
-    ? 'Stored only on this phone · log in to back it up'
-    : pendingSync
-    ? `${pendingSync} change${pendingSync === 1 ? '' : 's'} waiting to sync`
-    : 'Everything is backed up';
 
   return (
     <Screen edgeTop={false}>
@@ -416,76 +280,7 @@ export function SettingsScreen() {
           today={toISODate(new Date())}
           onPress={() => navigation.navigate('Programs')}
         />
-        <Tile tone={alarmOn ? 'primarySoft' : 'surface'}>
-          <View style={styles.alarmHead}>
-            <TileHead icon="alarm" label="Workout alarm" color="primary" />
-            <Switch
-              accessibilityLabel="Workout alarm"
-              value={alarmOn}
-              onValueChange={setAlarm}
-              trackColor={{ true: c.primary, false: c.surfaceAlt }}
-            />
-          </View>
-          {alarmOn ? (
-            <>
-              <View style={styles.timeRow}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Earlier alarm"
-                  onPress={() =>
-                    updateProfile({
-                      workoutTime: shiftTime(profile.workoutTime, -15),
-                    })
-                  }
-                  hitSlop={8}
-                >
-                  <Ionicons
-                    name="remove-circle-outline"
-                    size={24}
-                    color={c.primary}
-                  />
-                </Pressable>
-                <AppText variant="heading" style={styles.flex} align="center">
-                  {formatTime(profile.workoutTime)}
-                </AppText>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Later alarm"
-                  onPress={() =>
-                    updateProfile({
-                      workoutTime: shiftTime(profile.workoutTime, 15),
-                    })
-                  }
-                  hitSlop={8}
-                >
-                  <Ionicons
-                    name="add-circle-outline"
-                    size={24}
-                    color={c.primary}
-                  />
-                </Pressable>
-              </View>
-              <AppText variant="caption" color="textMuted" numberOfLines={2}>
-                {trainingWeekdays(profile.daysPerWeek)
-                  .map(d => DAY_NAMES[d])
-                  .join(' · ')}
-              </AppText>
-              <Pressable
-                accessibilityRole="button"
-                onPress={runTest}
-                hitSlop={6}
-              >
-                <AppText variant="caption" color="primary">
-                  Test (rings in 5 s)
-                </AppText>
-              </Pressable>
-            </>
-          ) : (
-            <AppText variant="caption" color="textMuted">
-              Off. Turn on to get a full-screen alarm at workout time.
-            </AppText>
-          )}
-        </Tile>
+        <WorkoutAlarmTile profile={profile} onToggle={setAlarm} onTest={runTest} />
       </BentoRow>
 
       {isDemo && alarmOn ? (
@@ -514,28 +309,7 @@ export function SettingsScreen() {
         ))}
       </Tile>
 
-      {!isDemo ? (
-        <Tile tone={healthLinked ? 'primarySoft' : 'surface'}>
-          <View style={styles.alarmHead}>
-            <TileHead
-              icon="fitness"
-              label={`${healthName} sync`}
-              color="primary"
-            />
-            <Switch
-              accessibilityLabel={`${healthName} sync`}
-              value={healthLinked}
-              onValueChange={setHealth}
-              trackColor={{ true: c.primary, false: c.surfaceAlt }}
-            />
-          </View>
-          <AppText variant="caption" color="textMuted">
-            {healthLinked
-              ? `Reading steps, active calories and sleep from ${healthName}. Sleep fills in days you haven’t logged yourself. Read-only: FitBuddy never writes to it.`
-              : `Bring in steps, active calories and sleep from your phone or smartwatch via ${healthName}.`}
-          </AppText>
-        </Tile>
-      ) : null}
+      {!isDemo ? <HealthSyncTile /> : null}
 
       {(alarmOn || nudgesOn) && perms && !perms.notifications ? (
         <Banner tone="caution" title="Notifications are blocked">
@@ -567,50 +341,7 @@ export function SettingsScreen() {
       ) : null}
 
       <BentoRow>
-        <Tile tone={pendingSync && !isDemo ? 'accentSoft' : 'surface'}>
-          <TileHead
-            icon={pendingSync && !isDemo ? 'cloud-upload' : 'cloud-done'}
-            label="Sync"
-            color="primary"
-          />
-          <AppText variant="small">{syncLine}</AppText>
-          {pendingSync && syncError && !isDemo ? (
-            <AppText variant="caption" color="textMuted">
-              Can’t reach the server right now · retrying automatically
-            </AppText>
-          ) : null}
-          {failedSync.length && !isDemo ? (
-            <View style={styles.syncFailed}>
-              <AppText variant="small" color="danger">
-                {failedSync.length} change{failedSync.length === 1 ? '' : 's'}{' '}
-                couldn’t be backed up ({failedSync[0].error}). They’re still on
-                this phone.
-              </AppText>
-              <View style={styles.actions}>
-                <View style={styles.flex}>
-                  <Button
-                    label="Try again"
-                    icon="refresh"
-                    compact
-                    variant="secondary"
-                    onPress={retryFailed}
-                  />
-                </View>
-                <View style={styles.flex}>
-                  <Button
-                    label="Skip them"
-                    compact
-                    variant="ghost"
-                    onPress={confirmDiscardFailed}
-                  />
-                </View>
-              </View>
-            </View>
-          ) : null}
-          <AppText variant="caption" color="textMuted">
-            Private to your account. We never guess body fat from photos.
-          </AppText>
-        </Tile>
+        <SyncTile />
       </BentoRow>
 
       <Tile
@@ -673,7 +404,7 @@ export function SettingsScreen() {
             </AppText>
           </View>
           <AppText variant="caption" color="textMuted">
-            v1.0.0
+            v{APP_VERSION}
           </AppText>
         </View>
         <AppText variant="small" color="textMuted">
@@ -729,88 +460,11 @@ export function SettingsScreen() {
         />
       ) : null}
 
-      {/* Edit Profile Sheet */}
-      <Sheet
+      <EditProfileSheet
+        profile={profile}
         visible={showEditProfile}
         onClose={() => setShowEditProfile(false)}
-        title="Edit Profile"
-        subtitle="Update your stats and training preferences. Targets will adjust automatically."
-      >
-        <Stepper
-          label="Weight (kg)"
-          value={`${editWeight} kg`}
-          onDecrement={() =>
-            setEditWeight(w => Math.max(30, Math.round((w - 0.5) * 10) / 10))
-          }
-          onIncrement={() =>
-            setEditWeight(w => Math.min(250, Math.round((w + 0.5) * 10) / 10))
-          }
-        />
-        <Stepper
-          label="Height (cm)"
-          value={`${editHeight} cm`}
-          onDecrement={() => setEditHeight(h => Math.max(120, h - 1))}
-          onIncrement={() => setEditHeight(h => Math.min(220, h + 1))}
-        />
-        <Stepper
-          label="Age"
-          value={`${editAge} yrs`}
-          onDecrement={() => setEditAge(a => Math.max(18, a - 1))}
-          onIncrement={() => setEditAge(a => Math.min(80, a + 1))}
-        />
-
-        <AppText variant="bodyStrong" style={{ marginTop: space.sm }}>
-          Primary Goal:
-        </AppText>
-        <View style={styles.wrap}>
-          {(['fat_loss', 'muscle_gain', 'recomposition'] as Goal[]).map(g => (
-            <Chip
-              key={g}
-              label={GOAL_LABELS[g]}
-              selected={editGoal === g}
-              onPress={() => setEditGoal(g)}
-            />
-          ))}
-        </View>
-
-        <AppText variant="bodyStrong" style={{ marginTop: space.sm }}>
-          Training Location:
-        </AppText>
-        <View style={styles.wrap}>
-          {(['home', 'gym'] as TrainingLocation[]).map(loc => (
-            <Chip
-              key={loc}
-              label={loc === 'home' ? 'Home' : 'Gym'}
-              selected={editLocation === loc}
-              onPress={() => setEditLocation(loc)}
-            />
-          ))}
-        </View>
-
-        <Stepper
-          label="Workout days / week"
-          value={`${editDays} days`}
-          onDecrement={() => setEditDays(d => Math.max(2, d - 1))}
-          onIncrement={() => setEditDays(d => Math.min(6, d + 1))}
-        />
-
-        <Stepper
-          label="Session duration"
-          value={`${editMinutes} min`}
-          onDecrement={() =>
-            setEditMinutes(m => (m === 60 ? 45 : m === 45 ? 30 : 20))
-          }
-          onIncrement={() =>
-            setEditMinutes(m => (m === 20 ? 30 : m === 30 ? 45 : 60))
-          }
-        />
-
-        <Button
-          label="Save Changes"
-          icon="checkmark"
-          onPress={handleSaveProfile}
-        />
-      </Sheet>
+      />
     </Screen>
   );
 }
@@ -840,7 +494,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: space.xs,
   },
-  timeRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   devHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   devIconCircle: {
     width: 40,
