@@ -1,4 +1,4 @@
-import { createContext, useMemo, useRef, type ReactNode } from 'react';
+import { createContext, useMemo, useRef, type ComponentRef, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -38,7 +38,7 @@ export function Screen({
 }: ScreenProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const offset = useRef(0);
   const scrollApi = useMemo<ScreenScroll>(
     () => ({

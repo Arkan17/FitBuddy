@@ -1,4 +1,108 @@
 {
-  "name": "FitBuddy",
-  "displayName": "FitBuddy"
+  "expo": {
+    "name": "FitBuddy",
+    "slug": "fitbuddy",
+    "scheme": "fitbuddy",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.fitbuddy",
+      "supportsTablet": false,
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "usesAppleSignIn": true,
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.com.fitbuddy"]
+      },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.fitbuddy",
+      "googleServicesFile": "./google-services.json",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F6B5F",
+        "foregroundImage": "./assets/images/icon.png"
+      },
+      "softwareKeyboardLayoutMode": "resize",
+      "allowBackup": false,
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.USE_FULL_SCREEN_INTENT",
+        "android.permission.VIBRATE",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+        "android.permission.health.READ_SLEEP"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-apple-authentication",
+      "@react-native-firebase/app",
+      "@react-native-firebase/auth",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.289874662652-v1asr0rnm2usqdah93t87uv5ic9r7bvk"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": { "useFrameworks": "static", "deploymentTarget": "16.4" },
+          "android": { "compileSdkVersion": 36, "targetSdkVersion": 36, "minSdkVersion": 26 }
+        }
+      ],
+      "react-native-health-connect",
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "FitBuddy reads your steps, active calories and sleep to show them on your Today screen and fill in your sleep log.",
+          "NSHealthUpdateUsageDescription": false,
+          "background": false
+        }
+      ],
+      "react-native-notify-kit",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a progress photo. It stays on your phone and is never uploaded.",
+          "cameraPermission": "Take progress photos. They stay on your phone and are never uploaded.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Manrope-Regular.ttf",
+            "./assets/fonts/Manrope-Medium.ttf",
+            "./assets/fonts/Manrope-SemiBold.ttf",
+            "./assets/fonts/Manrope-Bold.ttf",
+            "./assets/fonts/Fraunces-SemiBold.ttf",
+            "./assets/fonts/Fraunces-Bold.ttf"
+          ]
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#0F6B5F"
+        }
+      ],
+      "@bacons/apple-targets",
+      "./plugins/with-fitbuddy-android"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
 }

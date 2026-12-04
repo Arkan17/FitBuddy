@@ -1,8 +1,5 @@
-import {
-  Ionicons,
-  type IoniconsIconName,
-} from '@react-native-vector-icons/ionicons/static';
-import { useEffect, useRef } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { type ComponentProps, useEffect, useRef } from 'react';
 import {
   Animated,
   Easing,
@@ -23,6 +20,8 @@ import {
   useReduceMotion,
 } from '@/design';
 import { useAppStore } from '@/store/app-store';
+
+type IoniconsIconName = ComponentProps<typeof Ionicons>['name'];
 
 interface Feature {
   key: string;

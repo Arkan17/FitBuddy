@@ -1,4 +1,5 @@
-import { appleAuth } from '@invertase/react-native-apple-authentication';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Crypto from 'expo-crypto';
 import { AppleAuthProvider, GoogleAuthProvider, signInWithCredential } from '@react-native-firebase/auth';
 import { GoogleSignin, isCancelledResponse, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
 import { Platform } from 'react-native';
@@ -17,7 +18,7 @@ import { newId } from './sync';
 
 export const googleAvailable = isBackendConfigured && GOOGLE_WEB_CLIENT_ID !== '' && (Platform.OS !== 'ios' || GOOGLE_IOS_CLIENT_ID !== '');
 
-export const appleAvailable = isBackendConfigured && APPLE_SIGN_IN_ENABLED && Platform.OS === 'ios' && appleAuth.isSupported;
+export const appleAvailable = isBackendConfigured && APPLE_SIGN_IN_ENABLED && Platform.OS === 'ios';
 
 let googleConfigured = false;
 
@@ -47,18 +48,18 @@ export async function continueWithGoogle(): Promise<boolean> {
 export async function continueWithApple(): Promise<boolean> {
   // Apple receives a hash of this; Firebase gets the original to check the token wasn't replayed.
   const nonce = newId();
+  const hashed = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, nonce);
   try {
-    const response = await appleAuth.performRequest({
-      requestedOperation: appleAuth.Operation.LOGIN,
-      requestedScopes: [appleAuth.Scope.EMAIL, appleAuth.Scope.FULL_NAME],
-      nonce,
+    const response = await AppleAuthentication.signInAsync({
+      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL, AppleAuthentication.AppleAuthenticationScope.FULL_NAME],
+      nonce: hashed,
     });
     if (!response.identityToken) throw new Error('Apple didn’t return a sign-in token. Please try again.');
     const token = response.identityToken;
     await completeLogin(() => signInWithCredential(auth(), AppleAuthProvider.credential(token, nonce)));
     return true;
   } catch (e) {
-    if ((e as { code?: string }).code === appleAuth.Error.CANCELED) return false;
+    if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') return false;
     throw e;
   }
 }

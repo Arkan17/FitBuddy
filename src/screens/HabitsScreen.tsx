@@ -1,5 +1,5 @@
-import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@react-native-vector-icons/ionicons/static';
+import { useNavigation } from '@/navigation/nav';
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 

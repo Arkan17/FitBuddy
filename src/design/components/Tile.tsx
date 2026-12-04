@@ -1,4 +1,4 @@
-import { Ionicons } from '@react-native-vector-icons/ionicons/static';
+import { Ionicons } from '@expo/vector-icons';
 import { Children, isValidElement, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 

@@ -12,10 +12,13 @@ import { WorkoutSessionScreen } from '@/screens/WorkoutSessionScreen';
 import { useAppStore } from '@/store/app-store';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
-  require('@react-native-async-storage/async-storage/jest'),
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 jest.mock('@/services/firebase', () => ({ isBackendConfigured: false, currentUserId: jest.fn() }));
-jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: jest.fn() }) }));
+jest.mock('@/navigation/nav', () => {
+  const nav = { navigate: jest.fn(), replace: jest.fn(), goBack: jest.fn(), canGoBack: () => false };
+  return { nav, useNavigation: () => nav };
+});
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 const renderWithProviders = (ui: React.ReactElement) => render(<SafeAreaProvider initialMetrics={metrics}>{ui}</SafeAreaProvider>);
@@ -75,7 +78,7 @@ describe('progressive overload', () => {
     const navigation = { goBack: jest.fn(), replace: jest.fn(), navigate: jest.fn() };
     const sessionId = 'full_a';
     await renderWithProviders(
-      <WorkoutSessionScreen navigation={navigation as never} route={{ key: 'w', name: 'WorkoutSession', params: { sessionId } }} />,
+      <WorkoutSessionScreen navigation={navigation as never} route={{ params: { sessionId } }} />,
     );
     expect(screen.getByText(/Reps this set|Seconds this set/)).toBeTruthy();
     await fireEvent.press(screen.getByText(/Complete Set 1 of/));

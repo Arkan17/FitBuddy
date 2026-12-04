@@ -1,7 +1,4 @@
-import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import type { CompositeScreenProps, NavigatorScreenParams } from '@react-navigation/native';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-
+/** Every screen and its params. Paths for each live in ./nav.ts; routes themselves are files in src/app. */
 export type TabParamList = {
   Today: undefined;
   Food: undefined;
@@ -18,9 +15,9 @@ export type RootStackParamList = {
   Programs: undefined;
   /** Celebration when a program's last day is over. */
   ProgramComplete: undefined;
-  Tabs: NavigatorScreenParams<TabParamList>;
+  Tabs: { screen: keyof TabParamList } | undefined;
   Settings: undefined;
-  /** Sign up or log in with an email code. Before onboarding, or later from Settings for guests. */
+  /** Sign up or log in. Before onboarding, or later from Settings for guests. */
   Account: undefined;
   Exercise: { exerciseId: string };
   /** Full-screen workout alarm, opened from the alarm notification. */
@@ -37,11 +34,29 @@ export type RootStackParamList = {
   CustomWorkout: { workoutId?: string } | undefined;
   /** Conditions, cycle tracking and pregnancy / postpartum mode. */
   HealthProfile: undefined;
+  /** FitBuddy Pro: plans, payment and bonus codes. */
+  Premium: { check?: string; feature?: string } | undefined;
 };
 
-export type RootScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>;
+export type AllParams = RootStackParamList & TabParamList;
+export type RouteName = keyof AllParams;
 
-export type TabScreenProps<T extends keyof TabParamList> = CompositeScreenProps<
-  BottomTabScreenProps<TabParamList, T>,
-  NativeStackScreenProps<RootStackParamList>
->;
+type Args<K extends RouteName> = undefined extends AllParams[K] ? [params?: AllParams[K]] : [params: AllParams[K]];
+
+/** The navigation calls screens use. Backed by Expo Router (see ./nav.ts). */
+export interface Nav {
+  navigate<K extends RouteName>(name: K, ...params: Args<K>): void;
+  replace<K extends RouteName>(name: K, ...params: Args<K>): void;
+  goBack(): void;
+  canGoBack(): boolean;
+}
+
+export type RootScreenProps<K extends keyof RootStackParamList> = {
+  navigation: Nav;
+  route: { params: RootStackParamList[K] };
+};
+
+export type TabScreenProps<K extends keyof TabParamList> = {
+  navigation: Nav;
+  route: { params: TabParamList[K] };
+};

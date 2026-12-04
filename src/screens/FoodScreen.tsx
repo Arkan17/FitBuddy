@@ -1,5 +1,5 @@
-import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@react-native-vector-icons/ionicons/static';
+import { useNavigation } from '@/navigation/nav';
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -29,6 +29,7 @@ import { DayPicker, dayLabel } from '@/features/common/DayPicker';
 import { AddFoodSheet } from '@/features/meals/AddFoodSheet';
 import { MealChecklist } from '@/features/meals/MealChecklist';
 import { ShoppingListSheet } from '@/features/meals/ShoppingListSheet';
+import { useIsPro } from '@/features/premium/use-premium';
 import { useDayMeals } from '@/features/meals/use-day-meals';
 import { ShortcutRow } from '@/features/today/DayPlan';
 import type { TabScreenProps } from '@/navigation/types';
@@ -55,6 +56,7 @@ function Food({ profile }: { profile: Profile }) {
   const eatenCount = items.filter(i => i.status === 'eaten').length;
   const [showAddFood, setShowAddFood] = useState(false);
   const [showShoppingList, setShowShoppingList] = useState(false);
+  const isPro = useIsPro();
   const [showFasting, setShowFasting] = useState(false);
   const [showAllKitchen, setShowAllKitchen] = useState(false);
   const [showKitchen, setShowKitchen] = useState(false);
@@ -176,7 +178,7 @@ function Food({ profile }: { profile: Profile }) {
             label: fastingToday ? `${fastingToday.label} on` : upcoming ? `${upcoming.label} soon` : 'Vrat & roza',
             onPress: () => setShowFasting(true),
           },
-          { key: 'shopping', icon: 'cart-outline', label: 'Mandi list', onPress: () => setShowShoppingList(true) },
+          { key: 'shopping', icon: 'cart-outline', label: 'Mandi list', onPress: () => (isPro ? setShowShoppingList(true) : navigation.navigate('Premium', { feature: 'shopping_list' })) },
           { key: 'add', icon: 'add-circle-outline', label: 'Add food', onPress: () => setShowAddFood(true) },
         ]}
       />

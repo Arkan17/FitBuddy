@@ -1,5 +1,5 @@
 import { useIsFocused } from '@react-navigation/native';
-import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Animated,
   Modal,
@@ -23,7 +23,8 @@ import {
 import { useAppStore } from '@/store/app-store';
 
 /** Mounted targets by id. Ids are prefixed with their screen ("today.meal") since tab screens stay mounted together. */
-const targets = new Map<string, View>();
+type ViewNode = ComponentRef<typeof View>;
+const targets = new Map<string, ViewNode>();
 
 /** Marks something on the screen the first-run guide can point at. Wraps its child in a plain View. */
 export function GuideTarget({
@@ -35,7 +36,7 @@ export function GuideTarget({
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  const ref = useRef<View>(null);
+  const ref = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
@@ -114,7 +115,7 @@ function Tour({ guideKey, steps, ready = true }: ScreenGuideProps) {
       timers.push(setTimeout(() => !cancelled && fn(), ms));
 
     // Targets register in their own effects, so look them up once the screen has rendered.
-    let node: View | undefined;
+    let node: ViewNode | undefined;
     const measure = (then: (r: Rect) => void) =>
       node?.measureInWindow(
         (x, y, width, height) => !cancelled && then({ x, y, width, height }),

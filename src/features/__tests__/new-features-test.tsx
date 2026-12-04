@@ -8,12 +8,15 @@ import { HabitsScreen } from '@/screens/HabitsScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
 import { useAppStore } from '@/store/app-store';
 
-jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest'));
+jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 jest.mock('@/services/firebase', () => ({ isBackendConfigured: false, currentUserId: jest.fn() }));
-jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: jest.fn() }) }));
-jest.mock('@dr.pogodin/react-native-fs', () => ({ DocumentDirectoryPath: '/docs', exists: jest.fn(), mkdir: jest.fn(), moveFile: jest.fn(), readDir: jest.fn(), unlink: jest.fn() }));
+jest.mock('@/navigation/nav', () => {
+  const nav = { navigate: jest.fn(), replace: jest.fn(), goBack: jest.fn(), canGoBack: () => false };
+  return { nav, useNavigation: () => nav };
+});
+jest.mock('@/services/progress-photos', () => ({ progressPhotoUri: (f: string) => `file:///docs/${f}`, addProgressPhoto: jest.fn(), deleteProgressPhoto: jest.fn(), deleteAllProgressPhotos: jest.fn() }));
 jest.mock('@/services/social-login', () => ({ forgetGoogleAccount: jest.fn(), appleAvailable: false, googleAvailable: false }));
-jest.mock('react-native-image-picker', () => ({ launchCamera: jest.fn(), launchImageLibrary: jest.fn() }));
+jest.mock('expo-image-picker', () => ({ launchCameraAsync: jest.fn(), launchImageLibraryAsync: jest.fn() }));
 jest.mock('react-native-notify-kit', () => ({
   __esModule: true,
   default: { getNotificationSettings: jest.fn(async () => ({ authorizationStatus: 1, android: { alarm: 1 } })), requestPermission: jest.fn() },

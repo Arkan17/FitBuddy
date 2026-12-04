@@ -12,11 +12,14 @@ import { toISODate } from '@/domain/streaks';
 import { useAppStore } from '@/store/app-store';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
-  require('@react-native-async-storage/async-storage/jest'),
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 // Keep the network out of UI tests; sync becomes a no-op.
 jest.mock('@/services/firebase', () => ({ isBackendConfigured: false, currentUserId: jest.fn() }));
-jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: jest.fn() }) }));
+jest.mock('@/navigation/nav', () => {
+  const nav = { navigate: jest.fn(), replace: jest.fn(), goBack: jest.fn(), canGoBack: () => false };
+  return { nav, useNavigation: () => nav };
+});
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 const renderWithProviders = (ui: React.ReactElement) => render(<SafeAreaProvider initialMetrics={metrics}>{ui}</SafeAreaProvider>);

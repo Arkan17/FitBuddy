@@ -1,0 +1,15 @@
+# Cloudflare Worker for FitBuddy Pro: Cashfree payments, bonus codes and the checkout page.
+# See README.md for deploy steps and the secrets list. Deploy from this folder: npx wrangler deploy
+name = "fitbuddy-payments"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+FIREBASE_PROJECT_ID = "fitbuddy-52756"
+CASHFREE_ENV = "sandbox"
+# The public address of this Worker, no trailing slash. Shown by `npx wrangler deploy`.
+WORKER_URL = "https://fitbuddy-payments.<your-subdomain>.workers.dev"
+
+[observability]
+enabled = true

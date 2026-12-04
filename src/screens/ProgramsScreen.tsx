@@ -1,4 +1,4 @@
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@/navigation/nav';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 

@@ -1,4 +1,4 @@
-import { Ionicons } from '@react-native-vector-icons/ionicons/static';
+import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -22,10 +22,13 @@ import {
   workoutsInMonth,
   type HistoryData,
 } from '@/domain/history';
+import { FREE_HISTORY_DAYS } from '@/domain/premium';
 import { movingAverage } from '@/domain/progress';
 import { addDays, toISODate, type ISODate } from '@/domain/streaks';
 import { dayLabel } from '@/features/common/DayPicker';
 import { WeightChart } from '@/features/progress/charts';
+import { ProUpsell } from '@/features/premium/ProGate';
+import { useIsPro } from '@/features/premium/use-premium';
 import { WeightTrend } from '@/features/progress/ProgressTiles';
 import { useAppStore } from '@/store/app-store';
 
@@ -71,12 +74,16 @@ export function HistoryScreen() {
   );
 
   const today = toISODate(new Date());
+  const isPro = useIsPro();
+  // Free: the last FREE_HISTORY_DAYS days in full; older days need Pro.
+  const freeFrom = addDays(today, -(FREE_HISTORY_DAYS - 1));
   const now = new Date();
   const [month, setMonth] = useState({
     year: now.getFullYear(),
     month: now.getMonth(),
   });
   const [selected, setSelected] = useState<ISODate>(today);
+  const locked = !isPro && selected < freeFrom;
   const grid = useMemo(() => monthGrid(month.year, month.month), [month]);
   const isCurrentMonth =
     month.year === now.getFullYear() && month.month === now.getMonth();
@@ -242,6 +249,10 @@ export function HistoryScreen() {
           label={dayLabel(selected, today)}
           color="primary"
         />
+        {locked ? (
+          <ProUpsell feature="full_history" compact />
+        ) : (
+          <>
         <SummaryRow
           icon="restaurant"
           label="Food"
@@ -297,6 +308,8 @@ export function HistoryScreen() {
             To change this day, pick it at the top of the Food or Habits tab.
           </AppText>
         ) : null}
+          </>
+        )}
       </Tile>
 
       <Tile>
@@ -310,7 +323,9 @@ export function HistoryScreen() {
         )}
       </Tile>
 
-      {measurements.length ? (
+      {!isPro ? <ProUpsell feature="full_history" /> : null}
+
+      {isPro && measurements.length ? (
         <Tile>
           <TileHead icon="body" label="Measurements" color="primary" />
           <View style={styles.chips}>
@@ -341,6 +356,7 @@ export function HistoryScreen() {
         </Tile>
       ) : null}
 
+      {isPro ? (
       <Tile>
         <TileHead
           icon="trending-up"
@@ -380,6 +396,7 @@ export function HistoryScreen() {
           </AppText>
         )}
       </Tile>
+      ) : null}
     </Screen>
   );
 }

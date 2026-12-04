@@ -1,4 +1,6 @@
-import { NativeModules, Platform } from 'react-native';
+import { Platform } from 'react-native';
+
+import { FitBuddyWidget } from '../../modules/fitbuddy-widget';
 
 /** What the home-screen widget shows. Written by the app; the widget never changes it. */
 export interface WidgetSnapshot {
@@ -11,13 +13,11 @@ export interface WidgetSnapshot {
   workoutDone: boolean;
 }
 
-const native: { update?: (json: string) => void } | undefined = NativeModules.FitBuddyWidget;
-
 /** Hands the latest numbers to the widget. A no-op where the native side isn't built in. */
 export function updateWidget(snapshot: WidgetSnapshot) {
-  if (!native?.update || (Platform.OS !== 'android' && Platform.OS !== 'ios')) return;
+  if (!FitBuddyWidget || (Platform.OS !== 'android' && Platform.OS !== 'ios')) return;
   try {
-    native.update(JSON.stringify(snapshot));
+    FitBuddyWidget.update(JSON.stringify(snapshot));
   } catch {
     // The widget is a nice-to-have; never let it break the app.
   }

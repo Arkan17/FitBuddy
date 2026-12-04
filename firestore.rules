@@ -68,5 +68,31 @@ service cloud.firestore {
         || existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/buddies/$(resource.data.inviter))
       );
     }
+
+    // FitBuddy Pro. Only the payments Worker (service account) writes these.
+    match /entitlements/{uid} {
+      allow read: if isUser(uid);
+      allow write: if false;
+    }
+
+    // A user may read their own payments. List queries must filter by uid.
+    match /payments/{paymentId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    // Prices are public, so the Pro screen can show them before logging in.
+    match /store_prices/{item} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Bonus codes and who used them: no app access at all.
+    match /premium_codes/{code} {
+      allow read, write: if false;
+    }
+    match /code_redemptions/{id} {
+      allow read, write: if false;
+    }
   }
 }

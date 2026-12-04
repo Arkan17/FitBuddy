@@ -1,4 +1,4 @@
-import type { Ionicons } from '@react-native-vector-icons/ionicons/static';
+import type { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
 
 import { AppText, Card, EmptyState, Screen } from '@/design';

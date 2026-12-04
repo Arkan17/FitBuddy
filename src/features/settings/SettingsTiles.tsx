@@ -1,4 +1,4 @@
-import { Ionicons } from '@react-native-vector-icons/ionicons/static';
+import { Ionicons } from '@expo/vector-icons';
 import { Alert, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { AppText, Button, Tile, TileHead, space, useColors } from '@/design';
@@ -6,6 +6,8 @@ import type { Profile } from '@/domain/profile';
 import { trainingWeekdays } from '@/domain/workouts';
 import { refreshHealth } from '@/features/health/use-health-sync';
 import { formatTime, shiftTime } from '@/features/onboarding/flow';
+import { useIsPro } from '@/features/premium/use-premium';
+import { useNavigation } from '@/navigation/nav';
 import { useAuth } from '@/services/account';
 import {
   connectHealth,
@@ -102,6 +104,8 @@ export function HealthSyncTile() {
   const c = useColors();
   const healthLinked = useAppStore(s => s.healthLinked);
   const setHealthLinked = useAppStore(s => s.setHealthLinked);
+  const isPro = useIsPro();
+  const navigation = useNavigation();
 
   const setHealth = async (on: boolean) => {
     if (!on) {
@@ -116,6 +120,7 @@ export function HealthSyncTile() {
       );
       return;
     }
+    if (!isPro) return navigation.navigate('Premium', { feature: 'health_sync' });
     const available = await healthAvailability();
     if (available === 'missing' || available === 'update') {
       Alert.alert(

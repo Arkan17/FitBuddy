@@ -1,4 +1,4 @@
-import { Ionicons } from '@react-native-vector-icons/ionicons/static';
+import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { ActionSheetIOS, Alert, Linking, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 

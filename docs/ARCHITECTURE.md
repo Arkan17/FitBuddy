@@ -1,7 +1,8 @@
 # FitBuddy — Architecture
 
-FitBuddy is a bare React Native app (React Native CLI, not Expo) with an optional Firebase
-backend. It works fully offline; an account adds backup and multi-device sync.
+FitBuddy is an Expo app (SDK 58, expo-router, dev client + Continuous Native Generation) with an
+optional Firebase backend. It works fully offline; an account adds backup and multi-device sync.
+FitBuddy Pro is sold through a Cloudflare Worker that talks to Cashfree (section 8).
 
 ## 1. Principles
 
@@ -18,34 +19,43 @@ See `package.json` for exact versions.
 
 | Concern | Choice |
 |---|---|
-| App | React Native 0.86 (CLI), React 19.2, TypeScript |
-| Navigation | React Navigation 7: native stack (`RootNavigator`) + bottom tabs (`TabNavigator`) |
+| App | Expo SDK 58 (React Native 0.88, React 19.3), TypeScript; built with EAS |
+| Navigation | expo-router: file routes in `src/app`, `Stack.Protected` guards, `(tabs)` group. Screens call `useNavigation()` from `src/navigation/nav.ts`, a typed wrapper over `router` |
+| Native config | `app.json` + config plugins (`plugins/with-fitbuddy-android.js`); `android/` and `ios/` are generated |
 | State | Zustand + `persist` on AsyncStorage (`src/store/app-store.ts`) |
 | Validation | Zod (profile and persisted state) |
 | Backend | Firebase (Spark plan): Auth (email + password, Google / Apple sign-in) and Cloud Firestore, guarded by `firestore.rules` |
 | Notifications | `react-native-notify-kit` (local reminders, workout alarm) |
 | Health data | HealthKit (`@kingstinct/react-native-healthkit`) and Health Connect (`react-native-health-connect`) |
-| Voice | `@mhpdev/react-native-speech` (workout cues) |
-| Widgets | Native home-screen widgets: `ios/FitBuddyWidget` (Swift) and `android/.../widget` (Kotlin), fed by `services/widget.ts` |
-| Tests | Jest + React Native Testing Library |
+| Voice | `expo-speech` (workout cues) |
+| Files, photos, sharing | `expo-file-system`, `expo-image-picker`, `expo-sharing` |
+| Widgets | Local Expo module `modules/fitbuddy-widget` (Android widget + iOS bridge) and the iOS widget target `targets/widget` (`@bacons/apple-targets`), fed by `services/widget.ts` |
+| Payments | Cloudflare Worker `cloudflare/payments` + Cashfree hosted checkout, opened with `expo-web-browser` |
+| Tests | Jest (`jest-expo`) + React Native Testing Library |
 | Fonts | Fraunces (display) + Manrope (UI), bundled in `assets/fonts` |
 
 ## 3. Directory structure
 
 ```
 app/
-  App.tsx                  Root: providers, auth listener, launch sync
+  app.json, app.config.js  Expo config (app.config.js swaps in Firebase files from EAS env vars)
+  eas.json                 EAS build profiles: development, preview, production, apk
+  plugins/                 Config plugins (Android tweaks, debug keystore)
+  modules/fitbuddy-widget/ Local Expo module: home-screen widget
+  targets/widget/          iOS widget extension (Swift)
+  cloudflare/payments/     Payments Worker (Cashfree + Firestore REST), own tests
   docs/                    This file, privacy policy
   firestore.rules          Firestore security rules (publish in the Firebase console)
   scripts/                 build-seed.mjs (bundled exercise catalogue + test fixture)
   src/
-    config/                env.ts (gitignored; copy env.example.ts), version.ts
+    app/                   expo-router routes; _layout.tsx is the root (providers, auth listener, launch sync, guards)
+    config/                env.ts (reads EXPO_PUBLIC_* from .env / EAS), version.ts
     design/                Tokens, theme hook, primitives (AppText, Button, Card, Sheet, Tile …)
     domain/                Pure logic + __tests__ (energy, nutrition, workouts, progression, coach, fasting, …)
     catalog/               Reference data (seed/*.json: foods, habits, exercises …) bundled into the app
     features/              Feature components and hooks, grouped by area (today, meals, train, coach, …)
     screens/               One file per navigation screen
-    navigation/            RootNavigator (stack), TabNavigator (Today · Food · Train · Habits · Coach), types
+    navigation/            nav.ts (screen name → route path, typed navigate/replace/goBack), types
     services/              Side effects: Firebase (firebase.ts), sync, pull, account, reminders, health, widget, export …
     store/                 app-store.ts (single persisted Zustand store)
 ```
@@ -54,7 +64,8 @@ app/
 
 - **Before onboarding:** `Intro` (first launch), then `Account` when a login is required, then `Onboarding`.
 - **Tabs:** Today, Food, Train, Habits, Coach.
-- **Stack screens:** Settings, Exercise, FamilyKitchen, Buddies, CustomWorkout, HealthProfile, History, Programs, Account.
+- **Stack screens:** Settings, Exercise, FamilyKitchen, Buddies, CustomWorkout, HealthProfile, History, Programs, Account, Premium.
+- **Deep links:** `fitbuddy://premium?check=1` (back from checkout), `fitbuddy://alarm`, and every route by its path.
 - **Full-screen modals:** WorkoutSession, Alarm, ProgramComplete.
 
 ## 5. Data and sync
@@ -102,4 +113,21 @@ All rule-based and offline; logic lives in `src/domain` with tests.
 | **Vrat & roza mode** — Navratri, Ekadashi, Shravan Somvar (phalahar foods only), Ramadan (sehri + iftar, dates), Karva Chauth (sargi + after moonrise, rest day). Fasting days never run more than 300 kcal below maintenance; workouts are lighter. | `fasting.ts`, `meal-plan.ts` | `features/fasting/*` (Food tab tile, Today card) | `profiles.fasting` |
 | **Family kitchen** — adults sharing the kitchen get their own targets (same safety rules); today's plan is scaled per person (grains by calories, protein dishes by protein, sabzi a full portion) and summed into "how much to cook", shareable on WhatsApp. | `family.ts` | `screens/FamilyKitchenScreen.tsx` (Food tab tile) | `family_members` |
 
-Migrations: `20261013000000_sleep_water_logs.sql`, `20261014000000_checkins_progress_family.sql`.
+
+## 8. FitBuddy Pro
+
+The core plan stays free. Pro (`domain/premium.ts`) unlocks: Family kitchen, Mandi list, custom
+workouts, full history and long-term charts (free keeps the last `FREE_HISTORY_DAYS` = 14 days),
+Health Connect / Apple Health sync, and data export. The sample (demo) profile has everything.
+
+- **Who has Pro:** `entitlements/{uid}` (`premium`, `expiresAt`, `source`, `item`). The app
+  listens to it (`features/premium/use-premium.ts`); `useIsPro()` gates features. Pro counts
+  only while `expiresAt` is null or in the future.
+- **Gates:** whole screens use `<ProScreen>`, buttons send free users to the Premium screen with
+  the feature highlighted, History shows `<ProUpsell>` for older days and charts.
+- **Buying:** `services/premium.ts` asks the Worker for a Cashfree order (`/create`), opens the
+  hosted checkout with `WebBrowser.openAuthSessionAsync`, then polls `/check`. The Cashfree
+  webhook also grants Pro, so a closed app still gets it. Bonus codes go through `/redeem`.
+- **Trust:** the app never writes entitlements, payments or codes (`firestore.rules`). The Worker
+  verifies the Firebase ID token, reads prices from `store_prices`, confirms the order with
+  Cashfree itself, and writes with a service account.

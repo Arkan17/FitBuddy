@@ -1,0 +1,10 @@
+{
+  "name": "fitbuddy-widget",
+  "version": "1.0.0",
+  "description": "Bridge from FitBuddy to its home-screen widget",
+  "main": "index.ts",
+  "private": true,
+  "license": "UNLICENSED",
+  "author": "FitBuddy",
+  "homepage": "https://github.com/Arkan17/FitBuddy"
+}

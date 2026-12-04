@@ -1,5 +1,5 @@
-import { DocumentDirectoryPath, exists, mkdir, moveFile, readDir, unlink } from '@dr.pogodin/react-native-fs';
-import { launchCamera, launchImageLibrary, type ImagePickerResponse } from 'react-native-image-picker';
+import { Directory, File, Paths } from 'expo-file-system';
+import * as ImagePicker from 'expo-image-picker';
 
 /**
  * Progress photos live only in the app's private documents folder: never uploaded, never in
@@ -7,31 +7,35 @@ import { launchCamera, launchImageLibrary, type ImagePickerResponse } from 'reac
  * change when iOS updates the app.
  */
 
-const DIR = `${DocumentDirectoryPath}/progress-photos`;
+const dir = () => new Directory(Paths.document, 'progress-photos');
 
-export const progressPhotoUri = (fileName: string) => `file://${DIR}/${fileName}`;
+export const progressPhotoUri = (fileName: string) => new File(dir(), fileName).uri;
 
 /** Lets the user take or choose a photo and keeps a copy for `date`. Null if they cancelled. */
 export async function addProgressPhoto(date: string, source: 'camera' | 'library'): Promise<string | null> {
-  const options = { mediaType: 'photo', maxWidth: 1080, maxHeight: 1440, quality: 0.7, saveToPhotos: false } as const;
-  const res: ImagePickerResponse = source === 'camera' ? await launchCamera(options) : await launchImageLibrary({ ...options, selectionLimit: 1 });
-  if (res.didCancel) return null;
-  if (res.errorCode) throw new Error(res.errorMessage ?? res.errorCode);
-  const uri = res.assets?.[0]?.uri;
+  const permission =
+    source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!permission.granted) throw new Error(source === 'camera' ? 'FitBuddy needs camera access to take a photo.' : 'FitBuddy needs photo access to choose a photo.');
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7, allowsEditing: false, exif: false };
+  const res = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+  if (res.canceled) return null;
+  const uri = res.assets[0]?.uri;
   if (!uri) return null;
-  if (!(await exists(DIR))) await mkdir(DIR);
+  const folder = dir();
+  if (!folder.exists) folder.create({ intermediates: true });
   const fileName = `${date}-${Date.now()}.jpg`;
-  await moveFile(uri.replace(/^file:\/\//, ''), `${DIR}/${fileName}`);
+  // Copy (not move): a gallery pick points at the user's own photo, which must stay where it is.
+  await new File(uri).copy(new File(folder, fileName));
   return fileName;
 }
 
 export async function deleteProgressPhoto(fileName: string): Promise<void> {
-  const path = `${DIR}/${fileName}`;
-  if (await exists(path)) await unlink(path);
+  const file = new File(dir(), fileName);
+  if (file.exists) file.delete();
 }
 
 /** Removes every progress photo, e.g. when starting over or deleting the account. */
 export async function deleteAllProgressPhotos(): Promise<void> {
-  if (!(await exists(DIR))) return;
-  for (const f of await readDir(DIR)) await unlink(f.path);
+  const folder = dir();
+  if (folder.exists) folder.delete();
 }

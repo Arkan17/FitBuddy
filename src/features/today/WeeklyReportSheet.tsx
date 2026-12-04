@@ -1,4 +1,4 @@
-import { Ionicons } from '@react-native-vector-icons/ionicons/static';
+import { Ionicons } from '@expo/vector-icons';
 import { Share, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Card, ProgressBar, Sheet, radius, space, useColors } from '@/design';

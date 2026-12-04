@@ -1,5 +1,5 @@
-import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@react-native-vector-icons/ionicons/static';
+import { useNavigation } from '@/navigation/nav';
+import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, AppState, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 
@@ -19,6 +19,7 @@ import {
 } from '@/design';
 import { CONDITION_LABELS, GOAL_LABELS, type ReminderPrefs } from '@/domain/profile';
 import { toISODate } from '@/domain/streaks';
+import { useIsPro } from '@/features/premium/use-premium';
 import { EditProfileSheet } from '@/features/settings/EditProfileSheet';
 import { HealthSyncTile, SyncTile, WorkoutAlarmTile } from '@/features/settings/SettingsTiles';
 import { ProgramTile } from '@/features/today/bento';
@@ -67,6 +68,7 @@ export function SettingsScreen() {
   const navigation = useNavigation<RootScreenProps<'Settings'>['navigation']>();
   const profile = useAppStore(s => s.profile);
   const isDemo = useAppStore(s => s.isDemo);
+  const isPro = useIsPro();
   const updateProfile = useAppStore(s => s.updateProfile);
   const accountEmail = useAuth(s => s.email);
   const loggedIn = useAuth(s => s.userId !== null);
@@ -124,6 +126,7 @@ export function SettingsScreen() {
   };
 
   const runExport = async (kind: ExportKind) => {
+    if (!isPro) return navigation.navigate('Premium', { feature: 'data_export' });
     try {
       const where = await exportData(kind);
       if (where === 'downloads')
@@ -273,6 +276,27 @@ export function SettingsScreen() {
           ))}
         </View>
       </Tile>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="FitBuddy Pro"
+        onPress={() => navigation.navigate('Premium')}
+      >
+        <Tile tone="accentSoft">
+          <View style={styles.proRow}>
+            <Ionicons name="sparkles" size={22} color={c.accent} />
+            <View style={styles.flex}>
+              <AppText variant="bodyStrong">FitBuddy Pro</AppText>
+              <AppText variant="small" color="textMuted">
+                {isPro
+                  ? 'Pro is on. See what it includes.'
+                  : 'Family kitchen, Mandi list, your own workouts, full history and more.'}
+              </AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={c.textMuted} />
+          </View>
+        </Tile>
+      </Pressable>
 
       <BentoRow>
         <ProgramTile
@@ -470,6 +494,7 @@ export function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  proRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   flex: { flex: 1 },
   gap: { gap: space.md },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

@@ -1,16 +1,10 @@
-import Speech from '@mhpdev/react-native-speech';
+import * as Speech from 'expo-speech';
 
-/** Spoken workout cues. Lowers music while speaking; a new cue cuts off the previous one. */
-
-let configured = false;
+/** Spoken workout cues. A new cue cuts off the previous one. */
 
 export function say(text: string) {
-  if (!configured) {
-    Speech.configure({ ducking: true, language: 'en-IN' });
-    configured = true;
-  }
   Speech.stop()
-    .then(() => Speech.speak(text))
+    .then(() => Speech.speak(text, { language: 'en-IN' }))
     .catch(() => {});
 }
 

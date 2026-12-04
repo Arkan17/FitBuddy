@@ -1,5 +1,6 @@
-import { CachesDirectoryPath, DownloadDirectoryPath, scanFile, writeFile } from '@dr.pogodin/react-native-fs';
-import { Platform, Share } from 'react-native';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import { Share } from 'react-native';
 
 import { useCatalogStore, withCustomFoods } from '@/catalog/catalog-store';
 import { buildExport, dailyLogCsv } from '@/domain/export';
@@ -46,25 +47,20 @@ function exportContents(kind: ExportKind): { name: string; body: string; mime: s
 }
 
 /**
- * Saves a copy of the user's data. iOS opens the share sheet with the file (Save to Files,
- * AirDrop, mail…). Android 11+ writes it to Downloads; older Android shares it as text, since
- * writing to shared storage there needs a storage permission we don't ask for.
+ * Saves a copy of the user's data through the share sheet (Save to Files / Drive, WhatsApp, mail…).
+ * Where sharing files isn't available, it shares the contents as text.
  * Resolves to where it went, for the confirmation message.
  */
 export async function exportData(kind: ExportKind): Promise<'shared' | 'downloads'> {
-  const { name, body } = exportContents(kind);
-  if (Platform.OS === 'android') {
-    if (Number(Platform.Version) >= 30) {
-      const path = `${DownloadDirectoryPath}/${name}`;
-      await writeFile(path, body, 'utf8');
-      await scanFile(path).catch(() => {});
-      return 'downloads';
-    }
+  const { name, body, mime } = exportContents(kind);
+  if (!(await Sharing.isAvailableAsync())) {
     await Share.share({ title: name, message: body });
     return 'shared';
   }
-  const path = `${CachesDirectoryPath}/${name}`;
-  await writeFile(path, body, 'utf8');
-  await Share.share({ url: `file://${path}`, title: name });
+  const file = new File(Paths.cache, name);
+  if (file.exists) file.delete();
+  file.create();
+  await file.write(body);
+  await Sharing.shareAsync(file.uri, { mimeType: mime, dialogTitle: name, UTI: kind === 'json' ? 'public.json' : 'public.comma-separated-values-text' });
   return 'shared';
 }

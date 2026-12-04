@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["FitBuddyWidgetModule"] },
+  "android": { "modules": ["expo.modules.fitbuddywidget.FitBuddyWidgetModule"] }
+}
