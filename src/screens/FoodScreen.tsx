@@ -21,9 +21,8 @@ import type { Profile } from '@/domain/profile';
 import { toISODate } from '@/domain/streaks';
 import { lowGiSwaps } from '@/domain/womens-health';
 import { FastingSheet } from '@/features/fasting/FastingSheet';
-import { GuideTarget, ScreenGuide } from '@/features/guide/Guide';
+import { GuideTarget } from '@/features/guide/Guide';
 import { FoodSkeleton } from '@/features/skeletons/ScreenSkeletons';
-import { GUIDES } from '@/features/guide/steps';
 import { DayPicker, dayLabel } from '@/features/common/DayPicker';
 import { AddFoodSheet } from '@/features/meals/AddFoodSheet';
 import { MealChecklist } from '@/features/meals/MealChecklist';
@@ -79,7 +78,6 @@ function Food({ profile }: { profile: Profile }) {
 
   return (
     <Screen>
-      <ScreenGuide guideKey="food" steps={GUIDES.food} />
       <GuideTarget id="food.header">
         <View style={styles.headerRow}>
           <AppText variant="title">Food</AppText>

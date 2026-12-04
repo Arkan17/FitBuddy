@@ -37,7 +37,7 @@ describe('weekly check-in', () => {
       }),
     );
     await renderWithProviders(<TodayScreen />);
-    await fireEvent.press(screen.getByText('Start check-in'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Start: Weekly check-in' }));
     await fireEvent.press(screen.getByText('See my recommendation'));
     // Flat weight on a fat-loss goal: a small trim is suggested.
     expect(screen.getByText('Progress has slowed')).toBeTruthy();

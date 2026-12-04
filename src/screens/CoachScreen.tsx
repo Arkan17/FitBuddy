@@ -45,9 +45,8 @@ import {
 } from '@/features/coach/cards';
 import { useCoachContext } from '@/features/coach/use-coach-context';
 import { FastingSheet } from '@/features/fasting/FastingSheet';
-import { GuideTarget, ScreenGuide } from '@/features/guide/Guide';
+import { GuideTarget } from '@/features/guide/Guide';
 import { CoachSkeleton } from '@/features/skeletons/ScreenSkeletons';
-import { GUIDES } from '@/features/guide/steps';
 import { AddFoodSheet } from '@/features/meals/AddFoodSheet';
 import { SLOT_META } from '@/features/meals/MealChecklist';
 import { CheckinSheet } from '@/features/today/CheckinSheet';
@@ -270,7 +269,6 @@ function Coach({ profile }: { profile: Profile }) {
 
   return (
     <Screen>
-      <ScreenGuide guideKey="coach" steps={GUIDES.coach} />
       <GuideTarget id="coach.header">
         <View style={styles.header}>
           <View style={styles.flex}>

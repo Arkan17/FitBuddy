@@ -4,29 +4,19 @@ import type { GuideStep } from './Guide';
 export const GUIDES = {
   today: [
     {
-      target: 'today.header',
-      title: 'Your day at a glance',
-      body: 'The flame is your streak: days in a row you did something healthy. Tap the person icon for your profile and settings.',
-    },
-    {
       target: 'today.meal',
-      title: 'What to eat right now',
-      body: 'This card changes through the day. It shows the meal that’s due and what’s on your plate. Tick what you ate, or tap Swap for something else.',
+      title: 'What to do right now',
+      body: 'This card changes through the day. It shows the meal that’s due and what to eat. Tap “Yes, ate it” when you’re done.',
     },
     {
-      target: 'today.energy',
-      title: 'Calories and protein',
-      body: 'How much you’ve eaten against today’s target. It fills up as you log meals. Tap it for the full food log.',
+      target: 'today.progress',
+      title: 'How today is going',
+      body: 'The ring fills up as you finish things. Below it: calories, protein and water against today’s goal.',
     },
     {
-      target: 'today.workout',
-      title: 'Today’s workout',
-      body: 'Your session for today, sized to your level. Start the guided workout, or mark it done if you trained on your own.',
-    },
-    {
-      target: 'today.rail',
-      title: 'Everything else, one swipe away',
-      body: 'Swipe sideways for water, steps, habits, protein ideas, your streak, program and buddies. Tap a tile to open it.',
+      target: 'today.plan',
+      title: 'Your whole day, in order',
+      body: 'Meals, workout, water and small habits. Green tick means done. Red means it’s waiting for you to log it. Tap any row.',
     },
   ],
   food: [

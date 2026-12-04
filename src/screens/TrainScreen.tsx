@@ -25,9 +25,8 @@ import {
   pregnancyNote,
 } from '@/domain/womens-health';
 import { CUSTOM_SESSION_PREFIX, type WorkoutSession } from '@/domain/workouts';
-import { GuideTarget, ScreenGuide } from '@/features/guide/Guide';
+import { GuideTarget } from '@/features/guide/Guide';
 import { TrainSkeleton } from '@/features/skeletons/ScreenSkeletons';
-import { GUIDES } from '@/features/guide/steps';
 import { formatTime } from '@/features/onboarding/flow';
 import { ExerciseImage } from '@/features/train/ExerciseImage';
 import { useTodayWorkout } from '@/features/train/use-today-workout';
@@ -67,7 +66,6 @@ function Train({ profile }: { profile: Profile }) {
 
   return (
     <Screen>
-      <ScreenGuide guideKey="train" steps={GUIDES.train} />
       <AppText variant="title">Train</AppText>
 
       <GuideTarget id="train.week">

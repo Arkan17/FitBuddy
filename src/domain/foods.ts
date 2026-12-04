@@ -38,7 +38,15 @@ export const CUSTOM_FOOD_PREFIX = 'custom:';
 export const isHomeFood = (food: Food) => food.category !== 'outside' && !food.key.startsWith(CUSTOM_FOOD_PREFIX);
 
 /** Formats a portion count without a trailing ".0". */
-export const formatQuantity = (q: number) => (Number.isInteger(q) ? `${q}` : q.toFixed(1));
+/** 1 → "1", 3.5 → "3½", 0.5 → "½", 0.25 → "¼"; anything else keeps one decimal. */
+export function formatQuantity(q: number): string {
+  if (Number.isInteger(q)) return `${q}`;
+  const whole = Math.floor(q);
+  const frac = Math.round((q - whole) * 100) / 100;
+  const glyph = frac === 0.5 ? '½' : frac === 0.25 ? '¼' : frac === 0.75 ? '¾' : null;
+  if (!glyph) return q.toFixed(1);
+  return whole ? `${whole}${glyph}` : glyph;
+}
 
 /** One line of a saved meal. */
 export interface SavedMealItem {

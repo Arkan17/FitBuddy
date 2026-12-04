@@ -37,27 +37,28 @@ describe('Today dashboard (sample profile)', () => {
     await act(async () => useAppStore.getState().loadDemo());
   });
 
-  it('renders the bento tiles: targets, workout, water, habits, streak and program', async () => {
+  it('shows the day as one plan: progress, meals, workout, water and habits', async () => {
     await renderWithProviders(<TodayScreen />);
-    expect(screen.getByText('Eaten today')).toBeTruthy();
-    expect(screen.getByLabelText(/^Today’s movement: /)).toBeTruthy();
-    expect(screen.getByText('Water')).toBeTruthy();
-    expect(screen.getByText('Small wins')).toBeTruthy();
-    expect(screen.getByText('Weekly story')).toBeTruthy();
+    expect(screen.getByText('Today’s progress')).toBeTruthy();
+    expect(screen.getByText('Today’s plan')).toBeTruthy();
+    expect(screen.getByLabelText(/^Breakfast. Now. /)).toBeTruthy();
+    expect(screen.getByLabelText(/^(Workout|Rest day). /)).toBeTruthy();
+    expect(screen.getByLabelText(/^Water. /)).toBeTruthy();
+    expect(screen.getByText('Small habits')).toBeTruthy();
+    expect(screen.getByText('Learn in 30 seconds')).toBeTruthy();
     expect(screen.getByText('You’re exploring a sample profile')).toBeTruthy();
-    expect(screen.getByText(/day streak/)).toBeTruthy();
+    expect(screen.getByLabelText(/day streak/)).toBeTruthy();
     // Demo household is vegetarian on a tight budget: no meat, eggs or paneer anywhere.
     expect(screen.queryByText(/Chicken|Egg|Paneer|whey/i)).toBeNull();
   });
 
-  it('ticks the next habit from the Small wins tile', async () => {
+  it('adds a glass of water straight from the plan', async () => {
     await renderWithProviders(<TodayScreen />);
     const today = toISODate(new Date());
-    const before = useAppStore.getState().habitChecks[today]?.length ?? 0;
-    const [next] = screen.getAllByRole('checkbox').filter((el) => !/^Ate /.test(el.props.accessibilityLabel));
-    await fireEvent.press(next);
-    expect(useAppStore.getState().habitChecks[today]).toHaveLength(before + 1);
-    expect(screen.getByText(`${before + 1}`)).toBeTruthy();
+    const before = useAppStore.getState().waterLogs[today] ?? 0;
+    await fireEvent.press(screen.getByRole('button', { name: '1 glass: Water' }));
+    expect(useAppStore.getState().waterLogs[today]).toBe(before + 1);
+    expect(screen.getByText(`${before + 1} of 8 glasses`)).toBeTruthy();
   });
 
   it('marks a meal item as eaten', async () => {
@@ -90,31 +91,30 @@ describe('Meal timing on Today', () => {
     expect(screen.getByText('Lunch logged')).toBeTruthy();
   });
 
-  it('warns about an unlogged breakfast and holds the streak until it is logged', async () => {
+  it('flags an unlogged breakfast and pauses the streak until it is logged', async () => {
     await renderWithProviders(<TodayScreen />);
-    expect(screen.getByText('You haven’t logged breakfast yet')).toBeTruthy();
-    expect(screen.getByText(/on hold until you log your meals/)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Log breakfast' }));
+    expect(screen.getByLabelText(/^Breakfast. Not logged. /)).toBeTruthy();
+    expect(screen.getByText(/streak is paused/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Log: Breakfast' }));
     await fireEvent.press(screen.getByText('Ate it as planned'));
-    expect(screen.queryByText('You haven’t logged breakfast yet')).toBeNull();
-    expect(screen.queryByText(/on hold until you log your meals/)).toBeNull();
+    expect(screen.queryByLabelText(/^Breakfast. Not logged. /)).toBeNull();
+    expect(screen.queryByText(/streak is paused/)).toBeNull();
   });
 
   it('greets a brand-new user instead of warning about meals that passed before they joined', async () => {
     const profile = useAppStore.getState().profile!;
     await act(async () => useAppStore.setState({ profile: { ...profile, displayName: 'Asha', createdAt: new Date().toISOString() } }));
     await renderWithProviders(<TodayScreen />);
-    expect(screen.getByText('Hey Asha 👋')).toBeTruthy();
-    expect(screen.queryByText('You haven’t logged breakfast yet')).toBeNull();
-    expect(screen.queryByText(/on hold until you log your meals/)).toBeNull();
-    await fireEvent.press(screen.getByText('Skip for today'));
-    expect(screen.queryByText('Hey Asha 👋')).toBeNull();
+    expect(screen.getByText(/, Asha$/)).toBeTruthy();
+    // Meals before they joined are a gentle question, and the streak isn't paused for them.
+    expect(screen.getByText('Had something? Tell us so today’s numbers are right.')).toBeTruthy();
+    expect(screen.queryByText(/streak is paused/)).toBeNull();
   });
 
   it('shows where the user is in their program', async () => {
     await renderWithProviders(<TodayScreen />);
-    expect(screen.getByText('Lose belly fat · 12 weeks')).toBeTruthy();
-    expect(screen.getByText('Day 26')).toBeTruthy();
+    expect(screen.getByText('Lose belly fat')).toBeTruthy();
+    expect(screen.getByText('Day 26 of 84')).toBeTruthy();
   });
 });
 

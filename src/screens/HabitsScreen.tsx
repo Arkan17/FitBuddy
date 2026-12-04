@@ -20,9 +20,8 @@ import {
 import { renderHabit } from '@/domain/habits';
 import { toISODate } from '@/domain/streaks';
 import { DayPicker, dayLabel } from '@/features/common/DayPicker';
-import { GuideTarget, ScreenGuide } from '@/features/guide/Guide';
+import { GuideTarget } from '@/features/guide/Guide';
 import { HabitsSkeleton } from '@/features/skeletons/ScreenSkeletons';
-import { GUIDES } from '@/features/guide/steps';
 import { formatTime } from '@/features/onboarding/flow';
 import {
   BodyTile,
@@ -137,7 +136,6 @@ export function HabitsScreen() {
 
   return (
     <Screen>
-      <ScreenGuide guideKey="habits" steps={GUIDES.habits} />
       <View style={styles.titleRow}>
         <AppText variant="title" style={styles.flex}>
           Habits & Tracking
