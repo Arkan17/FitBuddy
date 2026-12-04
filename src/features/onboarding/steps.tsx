@@ -8,6 +8,7 @@ import {
   AppText,
   Banner,
   BentoRow,
+  Button,
   Chip,
   ChoiceCard,
   ChoiceGrid,
@@ -103,7 +104,7 @@ function NumberInput({ label, unit, value, onChange, helper }: { label: string; 
 export function BasicsStep({ draft, update }: StepProps) {
   return (
     <>
-      <StepTitle title="A little about you" subtitle="We use this only to estimate your energy needs. Nothing here is shared." />
+      <StepTitle title="A little about you" subtitle="We use this to work out how much you should eat. A rough guess is fine, and nothing here is shared." />
       <Group icon="person" label="You">
         <Field
           label="What should we call you? (optional)"
@@ -159,12 +160,12 @@ export function ProgramStep({ draft, update }: StepProps) {
 export function GoalStep({ draft, update }: StepProps) {
   return (
     <>
-      <StepTitle title="Your starting point" subtitle="So the first weeks feel challenging but doable." />
+      <StepTitle title="Your starting point" subtitle="So the first weeks feel doable, not scary. There are no wrong answers." />
       <Group icon="barbell" label="Training experience">
         <ChoiceGrid columns={3}>
           {(
             [
-              ['beginner', 'New / returning', 'leaf'],
+              ['beginner', 'New or restarting', 'leaf'],
               ['intermediate', '6+ months', 'trending-up'],
               ['advanced', '2+ years', 'trophy'],
             ] as const
@@ -287,15 +288,17 @@ export function FoodStep({ draft, update }: StepProps) {
   const categories = (Object.keys(CATEGORY_LABELS) as FoodCategory[]).filter((c) => c !== 'outside');
   const staples = FOODS.filter((f) => STAPLES.includes(f.key) && (!diet || isFoodAllowed(f, diet)));
 
-  const setDiet = (d: DietType) =>
-    update({
-      dietType: d,
-      // Drop anything the new diet excludes so we never suggest it later.
-      householdFoods: selected.filter((k) => {
-        const f = FOODS.find((x) => x.key === k);
-        return f ? isFoodAllowed(f, d) : false;
-      }),
+  const [showAll, setShowAll] = useState(false);
+  const setDiet = (d: DietType) => {
+    // Drop anything the new diet excludes so we never suggest it later.
+    const kept = selected.filter((k) => {
+      const f = FOODS.find((x) => x.key === k);
+      return f ? isFoodAllowed(f, d) : false;
     });
+    // Start from the everyday staples, so most people can just continue.
+    const starters = kept.length ? kept : FOODS.filter((f) => STAPLES.includes(f.key) && isFoodAllowed(f, d)).map((f) => f.key);
+    update({ dietType: d, householdFoods: starters });
+  };
 
   return (
     <>
@@ -310,13 +313,29 @@ export function FoodStep({ draft, update }: StepProps) {
       </ChoiceGrid>
 
       {diet ? (
-        <Group icon="restaurant" label={`Foods you eat most weeks · ${selected.length} picked`} caption="Pick at least 3.">
-          <Chip
-            label="Add common staples (roti, rice, dal, sabzi, curd)"
-            selected={staples.every((f) => selected.includes(f.key))}
-            onPress={() => update({ householdFoods: Array.from(new Set([...selected, ...staples.map((f) => f.key)])) })}
+        <Group
+          icon="restaurant"
+          label={`Foods you eat most weeks · ${selected.length} picked`}
+          caption="We’ve ticked the everyday basics. Add anything else your home cooks often (at least 3 in total)."
+        >
+          {!showAll ? (
+          <View style={styles.wrap}>
+            {FOODS.filter((f) => selected.includes(f.key)).map((f) => (
+              <Chip key={f.key} label={f.name} selected onPress={() => update({ householdFoods: toggle(selected, f.key) })} />
+            ))}
+            {!selected.length
+              ? staples.map((f) => <Chip key={f.key} label={f.name} selected={false} onPress={() => update({ householdFoods: toggle(selected, f.key) })} />)
+              : null}
+          </View>
+          ) : null}
+          <Button
+            label={showAll ? 'Done adding' : 'Add more foods'}
+            icon={showAll ? 'checkmark' : 'add'}
+            variant="secondary"
+            compact
+            onPress={() => setShowAll((v) => !v)}
           />
-          {categories.map((cat) => {
+          {showAll && categories.map((cat) => {
             const foods = FOODS.filter((f) => f.category === cat && isFoodAllowed(f, diet));
             if (!foods.length) return null;
             return (
@@ -335,7 +354,7 @@ export function FoodStep({ draft, update }: StepProps) {
         </Group>
       ) : null}
 
-      <Group icon="wallet" label="Weekly food budget" caption="We only suggest additions that fit.">
+      <Group icon="wallet" label="Weekly food budget" caption="We only suggest foods that fit your budget.">
         <ChoiceGrid columns={3}>
           {(
             [
@@ -446,7 +465,7 @@ export function SummaryStep({ draft }: StepProps) {
 
   return (
     <>
-      <StepTitle title={`Here’s your plan${p.displayName ? `, ${p.displayName}` : ''}`} subtitle={`Goal: ${GOAL_LABELS[p.goal]}. These are estimates we’ll adjust together as we learn how your body responds.`} />
+      <StepTitle title={`Here’s your plan${p.displayName ? `, ${p.displayName}` : ''}`} subtitle={`Goal: ${GOAL_LABELS[p.goal]}. You don’t need to count anything: your daily meal plan already adds up to these numbers.`} />
       {safety.level === 'consult' ? (
         <Banner tone="consult" title="Please talk to a doctor first">
           {`${safety.reasons.join(' ')} We’ve set a gentle, low-impact plan. Please get medical clearance before increasing intensity.`}
@@ -464,7 +483,7 @@ export function SummaryStep({ draft }: StepProps) {
             {targets.calories.mid}
           </AppText>
           <AppText variant="caption" color="onHeroMuted">
-            kcal · range {targets.calories.low}–{targets.calories.high}
+            kcal a day: the energy from your food
           </AppText>
         </Tile>
         <Tile tone="hero">
@@ -473,7 +492,7 @@ export function SummaryStep({ draft }: StepProps) {
             {targets.protein.mid} g
           </AppText>
           <AppText variant="caption" color="onHeroMuted">
-            range {targets.protein.low}–{targets.protein.high} g
+            a day: keeps you full and strong
           </AppText>
         </Tile>
       </BentoRow>
@@ -502,6 +521,23 @@ export function SummaryStep({ draft }: StepProps) {
         <AppText variant="caption" color="textMuted">
           Other days: a walk and light stretching. Missed a session? We simply pick up where you left off.
         </AppText>
+      </Tile>
+
+      <Tile>
+        <TileHead icon="sparkles" label="What happens next" color="primary" />
+        {([
+          ['sunny', 'Open Today each morning. It shows what to eat and when to train.'],
+          ['checkmark-circle', 'Tick each meal when you eat it. Ate something else? Tap Change.'],
+          ['chatbubble-ellipses', 'Stuck or unsure? Ask the Coach tab anything, in English or Hinglish.'],
+          ['calendar', 'Every week we check in and adjust the plan to how you’re doing.'],
+        ] as const).map(([icon, text]) => (
+          <View key={text} style={styles.nextRow}>
+            <Ionicons name={icon} size={18} color={c.primary} />
+            <AppText variant="small" style={styles.flex}>
+              {text}
+            </AppText>
+          </View>
+        ))}
       </Tile>
 
       {targets.notes.map((n) => (
@@ -549,6 +585,7 @@ const styles = StyleSheet.create({
   stack: { gap: space.sm },
   stackSm: { gap: space.sm, marginTop: space.xs },
   flex: { flex: 1 },
+  nextRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   weekStrip: { flexDirection: 'row', gap: space.xs },
   weekCell: { flex: 1, alignItems: 'center', gap: space.xxs, paddingVertical: space.sm, borderRadius: radius.md },
 });

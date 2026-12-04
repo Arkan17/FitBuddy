@@ -11,8 +11,21 @@ import {
 } from '@/domain/profile';
 
 // The intro slides come before this flow, so it opens straight on the first question.
-export const STEPS = ['basics', 'program', 'goal', 'focus', 'training', 'food', 'schedule', 'safety', 'summary'] as const;
-export type StepKey = (typeof STEPS)[number];
+// Focus areas come with the chosen program, so beginners aren't asked about muscles up front.
+export const STEPS = ['basics', 'program', 'goal', 'training', 'food', 'schedule', 'safety', 'summary'] as const;
+export type StepKey = (typeof STEPS)[number] | 'focus';
+
+/** Short names shown above each step, so people know where they are. */
+export const STEP_NAMES: Record<(typeof STEPS)[number], string> = {
+  basics: 'About you',
+  program: 'Your goal',
+  goal: 'Starting point',
+  training: 'Workouts',
+  food: 'Food',
+  schedule: 'Your day',
+  safety: 'Safety',
+  summary: 'Your plan',
+};
 
 const SCHEMAS: Partial<Record<StepKey, { safeParse: (v: unknown) => { success: boolean; error?: { issues: { message: string }[] } } }>> = {
   basics: BasicsSchema,

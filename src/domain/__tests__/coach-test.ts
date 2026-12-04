@@ -56,7 +56,8 @@ describe('answerCoachQuery', () => {
 
   it('provides a helpful fallback on unknown questions', () => {
     const res = answerCoachQuery('random unknown query', DEMO_PROFILE);
-    expect(res.message).toContain('home food');
+    expect(res.message).toContain('didn’t quite get that');
+    expect(res.suggestions).toHaveLength(3);
   });
 
   it('provides common prompts list', () => {

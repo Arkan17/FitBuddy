@@ -14,6 +14,7 @@ import {
 import {
   DRAFT_DEFAULTS,
   STEPS,
+  STEP_NAMES,
   validateStep,
   type StepKey,
 } from '@/features/onboarding/flow';
@@ -129,9 +130,13 @@ export function OnboardingScreen() {
           <ProgressBar value={progress} />
         </View>
         <AppText variant="caption" color="textMuted">
-          {index + 1}/{STEPS.length}
+          {index + 1} of {STEPS.length}
         </AppText>
       </View>
+      <AppText variant="overline" color="primary">
+        {STEP_NAMES[step]}
+        {index === 0 ? ' · takes about 2 minutes' : ''}
+      </AppText>
       <Animated.View
         style={[
           styles.body,

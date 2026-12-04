@@ -79,7 +79,7 @@ const hourOf = (hhmm: string) => Number(hhmm.split(':')[0]);
 function Coach({ profile }: { profile: Profile }) {
   const c = useColors();
   const navigation = useNavigation<TabScreenProps<'Coach'>['navigation']>();
-  const { foodsByKey } = useCatalog();
+  const { foodsByKey, foods, exercises } = useCatalog();
   const now = useMealClock();
   const t = useToday(profile, now);
   const ctx = useCoachContext(profile);
@@ -94,11 +94,11 @@ function Coach({ profile }: { profile: Profile }) {
   const [card, setCard] = useState<CardId | null>(null);
   const [tab, setTab] = useState(0);
   const [question, setQuestion] = useState('');
-  const [asked, setAsked] = useState<{
-    q: string;
-    answer: CoachAnswer;
-    applied?: boolean;
-  } | null>(null);
+  // Newest first: the latest answer sits right under the question box.
+  const [thread, setThread] = useState<
+    { q: string; answer: CoachAnswer; applied?: boolean }[]
+  >([]);
+  const asked = thread[0] ?? null;
   const [days, setDays] = useState(profile.daysPerWeek);
   const [added, setAdded] = useState<string[]>([]);
 
@@ -131,8 +131,8 @@ function Coach({ profile }: { profile: Profile }) {
   const ask = (text: string) => {
     const q = text.trim();
     if (!q) return;
-    const answer = answerCoachQuery(q, profile, ctx);
-    setAsked({ q, answer });
+    const answer = answerCoachQuery(q, profile, { ...ctx, foods, exercises });
+    setThread(list => [{ q, answer }, ...list.filter(x => x.q !== q)].slice(0, 6));
     setQuestion('');
   };
 
@@ -143,7 +143,9 @@ function Coach({ profile }: { profile: Profile }) {
     ) {
       updateProfile({ daysPerWeek: proposal.payload.daysPerWeek });
     }
-    setAsked(a => (a ? { ...a, applied: true } : a));
+    setThread(([first, ...rest]) =>
+      first ? [{ ...first, applied: true }, ...rest] : rest,
+    );
   };
 
   const addProteinFood = (foodKey: string) => {
@@ -355,8 +357,8 @@ function Coach({ profile }: { profile: Profile }) {
                 },
               ]}
               placeholder={say(
-                'e.g. Is rice okay at night?',
-                'jaise: raat ko chawal chalega?',
+                'e.g. Protein in paneer? How to do a squat?',
+                'jaise: paneer mein kitna protein?',
               )}
               placeholderTextColor={c.textMuted}
               value={question}
@@ -423,6 +425,56 @@ function Coach({ profile }: { profile: Profile }) {
                   />
                 )
               ) : null}
+              {asked.answer.suggestions?.length ? (
+                <View style={styles.suggestions}>
+                  {asked.answer.suggestions.map(p => (
+                    <Pressable
+                      key={p}
+                      accessibilityRole="button"
+                      onPress={() => ask(p)}
+                      style={[
+                        styles.chip,
+                        { borderColor: c.primary, backgroundColor: c.surface },
+                      ]}
+                    >
+                      <AppText variant="caption" color="primary">
+                        {p}
+                      </AppText>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          {thread.length > 1 ? (
+            <View style={styles.earlier}>
+              <AppText variant="overline" color="textMuted">
+                {say('Earlier questions', 'Pehle ke sawaal')}
+              </AppText>
+              {thread.slice(1).map(x => (
+                <Pressable
+                  key={x.q}
+                  accessibilityRole="button"
+                  accessibilityLabel={say(
+                    `See the answer again: ${x.q}`,
+                    `Jawab phir dekho: ${x.q}`,
+                  )}
+                  onPress={() =>
+                    setThread(list => [x, ...list.filter(y => y !== x)])
+                  }
+                  style={styles.earlierRow}
+                >
+                  <Ionicons name="time-outline" size={16} color={c.textMuted} />
+                  <AppText
+                    variant="small"
+                    color="textMuted"
+                    numberOfLines={1}
+                    style={styles.flex}
+                  >
+                    {x.q}
+                  </AppText>
+                </Pressable>
+              ))}
             </View>
           ) : null}
         </Tile>
@@ -766,6 +818,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   answer: { gap: space.sm, padding: space.md, borderRadius: radius.md },
+  suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  earlier: { gap: space.xs },
+  earlierRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: 36,
+  },
   tabs: { flexDirection: 'row', gap: space.xs, flexWrap: 'wrap' },
   tab: {
     paddingHorizontal: space.md,

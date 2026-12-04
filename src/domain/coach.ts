@@ -1,3 +1,6 @@
+import type { Exercise, Food } from '@/catalog/types';
+
+import { asksForNumbers, asksHowTo, exerciseAnswer, findExercise, findFood, foodAnswer } from './coach-lookup';
 import { daysMentioned, hasKeyword, isHinglish, normalize } from './coach-text';
 import type { Profile } from './profile';
 
@@ -12,6 +15,8 @@ export interface CoachProposal {
 export interface CoachAnswer {
   message: string;
   proposal?: CoachProposal;
+  /** Follow-up questions to offer as one-tap chips, e.g. when the question wasn't understood. */
+  suggestions?: string[];
 }
 
 /** Today's numbers, so answers can use the user's own plan instead of generic advice. All optional. */
@@ -29,6 +34,9 @@ export interface CoachContext {
   activeDaysThisWeek?: number;
   /** Weight trend from weigh-ins; null when there isn't enough data. */
   weightKgPerWeek?: number | null;
+  /** The catalogue, so "protein in paneer?" and "how to do a squat?" get real answers. */
+  foods?: Food[];
+  exercises?: Exercise[];
 }
 
 export const COMMON_PROMPTS = [
@@ -636,16 +644,38 @@ const INTENTS: Intent[] = [
   },
 ];
 
-function fallback({ profile, say }: Args): CoachAnswer {
+/** Starter questions that best match the words the user did type, for the "did you mean" chips. */
+function suggestFor(q: string, prompts: string[]): string[] {
+  const words = q.split(' ').filter((w) => w.length >= 4);
+  const scored = prompts.map((p, i) => {
+    const np = normalize(p);
+    return { p, i, score: words.filter((w) => hasKeyword(np, w)).length };
+  });
+  scored.sort((a, b) => b.score - a.score || a.i - b.i);
+  return scored.slice(0, 3).map((x) => x.p);
+}
+
+function fallback({ q, say }: Args): CoachAnswer {
+  const hinglish = say('en', 'hi') === 'hi';
+  return {
+    message: say(
+      'Sorry, I didn’t quite get that. I’m an offline coach, so I work best with short questions like:\n\n' +
+        bullets(['“How much protein in paneer?”', '“How to do a squat?”', '“What should I eat now?”', '“I missed my workout”']) +
+        '\n\nOr tap one of these:',
+      'Maaf karna, samajh nahi aaya. Main offline coach hoon, chhote sawaal best samajhta hoon, jaise:\n\n' +
+        bullets(['“Paneer mein kitna protein?”', '“Squat kaise karte hain?”', '“Abhi kya khaun?”', '“Workout miss ho gaya”']) +
+        '\n\nYa inme se ek dabao:',
+    ),
+    suggestions: suggestFor(q, hinglish ? COMMON_PROMPTS : COMMON_PROMPTS_EN),
+  };
+}
+
+/** A friendly hello for the topic cards' default, without the "didn't understand" wording. */
+function intro({ profile, say }: Args): CoachAnswer {
   return msg(
     say(
-      `Hello ${profile.displayName ?? 'there'}! I am your FitBuddy Coach. I am here to help you reach your ${profile.goal.replace('_', ' ')} goal step-by-step using the home food already in your kitchen.\n\n` +
-        'Feel free to ask me about:\n' +
-        bullets(['What to eat now, and how much is left today', 'Indian home protein swaps', 'Belly fat, plateaus and missed workouts', 'Vrat, festivals and eating out', 'Sleep, water and motivation']),
-      `Namaste ${profile.displayName ?? ''}! Main aapka FitBuddy Coach hoon — ghar ke khane se aapke goal tak, ek-ek kadam.\n\n` +
-        'Mujhse poocho:\n' +
-        bullets(['Abhi kya khaun, aaj kitna baaki hai', 'Ghar ke protein options', 'Pet ki charbi, weight ruk gaya, workout miss', 'Vrat, tyohaar aur bahar ka khana', 'Neend, paani aur motivation']) +
-        '\n\n(I understand English too — home food, your way.)',
+      `Hello ${profile.displayName ?? 'there'}! Ask me about food, workouts, water or sleep.`,
+      `Namaste ${profile.displayName ?? ''}! Khana, workout, paani ya neend, kuch bhi poocho.`,
     ),
   );
 }
@@ -673,6 +703,19 @@ export function answerCoachQuery(query: string, profile: Profile, ctx: CoachCont
   const args: Args = { profile, ctx, q, say: (en, hin) => (hi ? hin : en) };
   const id = matchIntent(query);
   const intent = INTENTS.find((i) => i.id === id);
+  // A bare name like "plank" or "paneer tikka": short, and no topic matched.
+  const justAName = !intent && q.split(' ').length <= 3;
+
+  // "How do I do a squat?": steps from the exercise catalogue.
+  if (ctx.exercises?.length && (asksHowTo(query) || justAName)) {
+    const ex = findExercise(query, ctx.exercises);
+    if (ex) return msg(exerciseAnswer(ex, args.say));
+  }
+  // "Protein in paneer?" or just "samosa": numbers from the food catalogue.
+  if (ctx.foods?.length && (asksForNumbers(query) || justAName)) {
+    const food = findFood(query, ctx.foods);
+    if (food) return msg(foodAnswer(food, args.say));
+  }
   return intent ? intent.answer(args) : fallback(args);
 }
 
@@ -681,5 +724,5 @@ export function answerCoachQuery(query: string, profile: Profile, ctx: CoachCont
 export function answerTopic(topic: string, profile: Profile, ctx: CoachContext, hinglish: boolean): CoachAnswer {
   const args: Args = { profile, ctx, q: '', say: (en, hin) => (hinglish ? hin : en) };
   const intent = INTENTS.find((i) => i.id === topic);
-  return intent ? intent.answer(args) : fallback(args);
+  return intent ? intent.answer(args) : intro(args);
 }
