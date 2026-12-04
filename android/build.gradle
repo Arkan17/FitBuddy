@@ -20,3 +20,13 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+// Firebase Android SDKs ship Kotlin 2.4 metadata, newer than the Kotlin React Native builds with.
+// Let the React Native Firebase modules read it anyway.
+subprojects {
+    if (project.name.startsWith("react-native-firebase")) {
+        tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+            compilerOptions.freeCompilerArgs.add("-Xskip-metadata-version-check")
+        }
+    }
+}
