@@ -1,10 +1,11 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
-import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Children, isValidElement, type ComponentProps, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useColors } from '../theme';
 import { radius, space, type ColorName } from '../tokens';
 import { AppText } from './AppText';
+import { CONTENT_MAX_WIDTH } from './Screen';
 
 /**
  * Bento building blocks: tiles that sit side by side in rows. Each tile shows one thing
@@ -38,6 +39,30 @@ export function Tile({ children, tone = 'surface', onPress, accessibilityLabel }
 
 export function BentoRow({ children }: { children: ReactNode }) {
   return <View style={styles.row}>{children}</View>;
+}
+
+/**
+ * A swipeable row of tiles that runs edge to edge. About two tiles show at once, with a
+ * peek of the next so it reads as scrollable. Tiles in the rail share its height.
+ */
+export function TileRail({ children }: { children: ReactNode }) {
+  const { width } = useWindowDimensions();
+  const tileWidth = Math.round(Math.min(width - space.lg * 2, CONTENT_MAX_WIDTH) * 0.44);
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      decelerationRate="fast"
+      snapToInterval={tileWidth + space.md}
+      style={styles.railBleed}
+      contentContainerStyle={styles.rail}>
+      {Children.toArray(children).map((child) => (
+        <View key={isValidElement(child) ? child.key : undefined} style={{ width: tileWidth }}>
+          {child}
+        </View>
+      ))}
+    </ScrollView>
+  );
 }
 
 /** Small icon + label line at the top of a tile. */
@@ -109,6 +134,8 @@ export function CounterTile({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: space.md },
+  railBleed: { marginHorizontal: -space.lg },
+  rail: { gap: space.md, paddingHorizontal: space.lg },
   tile: { flex: 1, minHeight: 136, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space.lg, gap: space.sm },
   pressed: { opacity: 0.85, transform: [{ scale: 0.985 }] },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.xs },

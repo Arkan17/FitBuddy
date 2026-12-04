@@ -1,7 +1,7 @@
 import type { Food, FoodRole, FoodUnit, MealSlot } from '@/catalog/types';
 
 import type { Range } from './energy';
-import { isFoodAllowed, type FoodIndex } from './foods';
+import { isFoodAllowed, isHomeFood, type FoodIndex } from './foods';
 import type { BudgetTier, DietType } from './profile';
 
 /** `estimated` = reference values for a typical home portion; `verified` = user entered from a label. */
@@ -118,7 +118,7 @@ export function suggestProteinBoosts(input: SuggestionInput): ProteinSuggestion[
   const household = new Set(input.householdFoods);
 
   const candidates = Object.values(input.foods).filter(
-    (f) => isFoodAllowed(f, input.dietType) && f.units[0].proteinG >= 5 && proteinDensity(f.units[0]) >= 0.15,
+    (f) => isHomeFood(f) && isFoodAllowed(f, input.dietType) && f.units[0].proteinG >= 5 && proteinDensity(f.units[0]) >= 0.15,
   );
 
   const toSuggestion = (f: Food, kind: ProteinSuggestion['kind']): ProteinSuggestion => ({

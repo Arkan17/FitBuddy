@@ -2,8 +2,21 @@ import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Banner, Button, ProgressBar, Screen, space, useColors } from '@/design';
-import { DRAFT_DEFAULTS, STEPS, validateStep, type StepKey } from '@/features/onboarding/flow';
+import {
+  AppText,
+  Banner,
+  Button,
+  ProgressBar,
+  Screen,
+  space,
+  useColors,
+} from '@/design';
+import {
+  DRAFT_DEFAULTS,
+  STEPS,
+  validateStep,
+  type StepKey,
+} from '@/features/onboarding/flow';
 import {
   BasicsStep,
   FocusStep,
@@ -32,9 +45,9 @@ const STEP_COMPONENTS: Record<StepKey, (p: StepProps) => React.ReactNode> = {
 
 export function OnboardingScreen() {
   const c = useColors();
-  const draft = useAppStore((s) => s.draft);
-  const updateDraft = useAppStore((s) => s.updateDraft);
-  const completeOnboarding = useAppStore((s) => s.completeOnboarding);
+  const draft = useAppStore(s => s.draft);
+  const updateDraft = useAppStore(s => s.updateDraft);
+  const completeOnboarding = useAppStore(s => s.completeOnboarding);
   const [index, setIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const direction = useRef(1);
@@ -43,7 +56,12 @@ export function OnboardingScreen() {
   // Each step slides in from the side it was navigated towards.
   useEffect(() => {
     enter.setValue(0);
-    Animated.timing(enter, { toValue: 1, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    Animated.timing(enter, {
+      toValue: 1,
+      duration: 320,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
   }, [index, enter]);
 
   // Fill defaults once so steps start pre-filled; keep anything already answered.
@@ -59,7 +77,7 @@ export function OnboardingScreen() {
   const goBack = () => {
     setError(null);
     direction.current = -1;
-    setIndex((i) => Math.max(0, i - 1));
+    setIndex(i => Math.max(0, i - 1));
   };
   const next = () => {
     const problem = validateStep(step, draft);
@@ -71,12 +89,15 @@ export function OnboardingScreen() {
       return;
     }
     direction.current = 1;
-    setIndex((i) => i + 1);
+    setIndex(i => i + 1);
   };
 
   const StepComponent = STEP_COMPONENTS[step];
   const progress = (index + 1) / STEPS.length;
-  const slide = enter.interpolate({ inputRange: [0, 1], outputRange: [direction.current * 40, 0] });
+  const slide = enter.interpolate({
+    inputRange: [0, 1],
+    outputRange: [direction.current * 40, 0],
+  });
 
   return (
     <Screen
@@ -84,12 +105,23 @@ export function OnboardingScreen() {
       footer={
         <View style={styles.footer}>
           {error ? <Banner tone="caution" title={error} /> : null}
-          <Button label={step === 'summary' ? 'Start my plan' : 'Continue'} icon="arrow-forward" onPress={next} />
+          <Button
+            label={step === 'summary' ? 'Start my plan' : 'Continue'}
+            icon="arrow-forward"
+            onPress={next}
+          />
         </View>
-      }>
+      }
+    >
       <View style={styles.header}>
         {index > 0 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={goBack} hitSlop={12} style={styles.back}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            onPress={goBack}
+            hitSlop={12}
+            style={styles.back}
+          >
             <Ionicons name="chevron-back" size={24} color={c.text} />
           </Pressable>
         ) : null}
@@ -100,7 +132,12 @@ export function OnboardingScreen() {
           {index + 1}/{STEPS.length}
         </AppText>
       </View>
-      <Animated.View style={[styles.body, { opacity: enter, transform: [{ translateX: slide }] }]}>
+      <Animated.View
+        style={[
+          styles.body,
+          { opacity: enter, transform: [{ translateX: slide }] },
+        ]}
+      >
         <StepComponent draft={draft} update={update} />
       </Animated.View>
     </Screen>
@@ -109,7 +146,13 @@ export function OnboardingScreen() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  back: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', marginLeft: -space.sm },
+  back: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: -space.sm,
+  },
   flex: { flex: 1 },
   footer: { gap: space.sm },
   body: { gap: space.lg },

@@ -1,7 +1,7 @@
 import type { Exercise, ExerciseLevel, FocusArea } from '@/catalog/types';
 
-import type { Equipment, Experience, Goal, Profile } from './profile';
-import { assessSafety } from './safety';
+import type { CustomWorkout, Equipment, Experience, Goal, Profile } from './profile';
+import { assessProfileSafety } from './safety';
 import { addDays, type ISODate } from './streaks';
 
 export interface PlannedExercise {
@@ -92,15 +92,28 @@ const FINISHER: Slot = { label: 'finisher', muscles: [], categories: ['plyometri
 type PlanInput = Pick<
   Profile,
   'goal' | 'experience' | 'location' | 'equipment' | 'daysPerWeek' | 'sessionMinutes' | 'safety' | 'age' | 'focusAreas'
->;
+> &
+  Partial<Pick<Profile, 'exerciseSwaps' | 'pregnancy' | 'conditions'>>;
 
 interface Pool {
   usable: Exercise[];
   limit: boolean;
 }
 
+// Lying on the back after the first trimester, and crunch-style ab work after birth, are
+// the moves most guidance says to avoid; planks and side planks stay in.
+const SUPINE = /crunch|sit-?up|bench press|lying|supine|flutter|leg raise|dead bug|bridge/i;
+const CRUNCH_LIKE = /crunch|sit-?up|v-?up|jackknife|leg raise|toes to bar|russian twist|flutter/i;
+
+/** Whether an exercise suits pregnancy or the months after giving birth. */
+export function pregnancySafe(e: Exercise, stage: NonNullable<Profile['pregnancy']>['stage']): boolean {
+  if (!e.lowImpact || e.category === 'plyometrics' || e.category === 'powerlifting') return false;
+  if (stage === 'pregnant') return !SUPINE.test(e.name) && !CRUNCH_LIKE.test(e.name);
+  return !CRUNCH_LIKE.test(e.name);
+}
+
 function buildPool(p: PlanInput, exercises: Exercise[]): Pool {
-  const { limitIntensity } = assessSafety(p.safety, p.age);
+  const { limitIntensity } = assessProfileSafety(p);
   const levels = limitIntensity ? (['beginner'] as ExerciseLevel[]) : LEVELS_FOR[p.experience];
   const gym = p.location === 'gym';
   const owned = new Set(['body only', ...(gym ? GYM_EQUIPMENT : p.equipment.flatMap((e) => HOME_EQUIPMENT[e]))]);
@@ -115,9 +128,49 @@ function buildPool(p: PlanInput, exercises: Exercise[]): Pool {
       categories.has(e.category) &&
       (!limitIntensity || e.lowImpact) &&
       // Jumping is not a beginner's first week.
-      (e.category !== 'plyometrics' || p.experience !== 'beginner'),
+      (e.category !== 'plyometrics' || p.experience !== 'beginner') &&
+      (!p.pregnancy || pregnancySafe(e, p.pregnancy.stage)),
   );
   return { usable, limit: limitIntensity };
+}
+
+/** Exercises this profile can do: their equipment, level and safety limits. */
+export const usableExercises = (p: PlanInput, exercises: Exercise[]) => buildPool(p, exercises).usable;
+
+/**
+ * Other exercises for the same muscles that this profile can do, best first: for "swap this one".
+ * Timed moves are swapped for timed moves, so the plan's target still makes sense.
+ */
+export function swapOptions(current: Exercise, p: PlanInput, exercises: Exercise[], limit = 8): Exercise[] {
+  const timed = isTimed(current);
+  return usableExercises(p, exercises)
+    .filter(
+      (e) =>
+        e.id !== current.id &&
+        isTimed(e) === timed &&
+        e.primaryMuscles.some((m) => current.primaryMuscles.includes(m)),
+    )
+    .sort(
+      (a, b) =>
+        b.priority - a.priority ||
+        Number(b.force === current.force) - Number(a.force === current.force) ||
+        b.imageUrls.length - a.imageUrls.length ||
+        a.name.localeCompare(b.name),
+    )
+    .slice(0, limit);
+}
+
+/** Applies the user's standing swaps, skipping any that no longer fit (new injury, less equipment). */
+function applySwaps(exercises: PlannedExercise[], swaps: Record<string, string> | undefined, pool: Pool): PlannedExercise[] {
+  if (!swaps) return exercises;
+  const ok = new Set(pool.usable.map((e) => e.id));
+  const seen = new Set<string>();
+  return exercises.map((e) => {
+    const to = swaps[e.exerciseId];
+    const next = to && ok.has(to) && !seen.has(to) ? { ...e, exerciseId: to } : e;
+    seen.add(next.exerciseId);
+    return next;
+  });
 }
 
 const LEVEL_RANK: Record<ExerciseLevel, number> = { beginner: 0, intermediate: 1, expert: 2 };
@@ -212,7 +265,11 @@ export function generateWeeklyPlan(p: PlanInput, catalog: ExerciseCatalog): Week
     if (finisher) chosen.push(finisher);
     chosen.forEach((e) => usedAcrossPlan.add(e.id));
 
-    const exercises = chosen.map((ex) => prescription(p.goal, p.experience, p.sessionMinutes, pool.limit, ex));
+    const exercises = applySwaps(
+      chosen.map((ex) => prescription(p.goal, p.experience, p.sessionMinutes, pool.limit, ex)),
+      p.exerciseSwaps,
+      pool,
+    );
     const title = `Full body ${i === 0 ? 'A' : 'B'}${focusLabel ? ` · ${focusLabel}` : ''}`;
     return { id, title, kind: 'strength' as const, exercises, estMinutes: estimateMinutes(exercises) };
   });
@@ -223,6 +280,25 @@ export function generateWeeklyPlan(p: PlanInput, catalog: ExerciseCatalog): Week
     recovery: recoverySession(pool, focus.flatMap((f) => f.muscles), catalog.exercises),
     lowImpact: pool.limit,
   };
+}
+
+export const CUSTOM_SESSION_PREFIX = 'custom:';
+
+/** A workout the user built, with sets, targets and rest chosen like the plan's own. */
+export function customSession(w: CustomWorkout, p: PlanInput, exercises: Exercise[]): WorkoutSession {
+  const pool = buildPool(p, exercises);
+  const byId = new Map(exercises.map((e) => [e.id, e]));
+  const planned = w.exerciseIds
+    .map((id) => byId.get(id))
+    .filter((e): e is Exercise => !!e)
+    .map((e) => prescription(p.goal, p.experience, p.sessionMinutes, pool.limit, e));
+  return { id: `${CUSTOM_SESSION_PREFIX}${w.id}`, title: w.name, kind: 'strength', exercises: planned, estMinutes: estimateMinutes(planned) };
+}
+
+/** Moves one exercise to the end, e.g. when its equipment is busy. */
+export function moveToEnd<T>(items: T[], index: number): T[] {
+  if (index < 0 || index >= items.length - 1) return items;
+  return [...items.slice(0, index), ...items.slice(index + 1), items[index]];
 }
 
 export type TodayWorkout =

@@ -1,8 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useMemo } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { customFoodToFood, type CustomFood } from '@/domain/foods';
 import { supabase } from '@/services/supabase';
+import { useAppStore } from '@/store/app-store';
 
 import {
   buildCatalog,
@@ -84,7 +87,7 @@ export const useCatalogStore = create<CatalogState>()(
         } catch (e) {
           // Keep working from the cached copy when offline.
           const message = e instanceof Error ? e.message : String(e);
-          set({ status: get().data ? 'ready' : 'error', error: message });
+          set({ status: get().catalog ? 'ready' : 'error', error: message });
         }
       },
     }),
@@ -93,17 +96,33 @@ export const useCatalogStore = create<CatalogState>()(
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ data, fetchedAt }) => ({ data, fetchedAt }),
+      // Without a downloaded copy, start from the bundled one; fetchedAt stays null so the next load replaces it.
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<CatalogState>;
-        return { ...current, ...p, catalog: p.data ? buildCatalog(p.data) : null };
+        if (p.data) return { ...current, ...p, catalog: buildCatalog(p.data) };
+        const { bundledCatalogData } = require('./bundled') as typeof import('./bundled');
+        return { ...current, ...p, data: null, catalog: buildCatalog(bundledCatalogData), status: 'ready' };
       },
     },
   ),
 );
 
-/** For screens rendered behind the catalogue gate in App.tsx. */
+/** Adds the user's own foods to a catalogue. */
+export function withCustomFoods(catalog: Catalog, custom: CustomFood[]): Catalog {
+  if (!custom.length) return catalog;
+  const customFoods = custom.map(customFoodToFood);
+  return {
+    ...catalog,
+    customFoods,
+    foodsByKey: { ...catalog.foodsByKey, ...Object.fromEntries(customFoods.map((f) => [f.key, f])) },
+  };
+}
+
+/** For screens rendered behind the catalogue gate in App.tsx. Includes the user's own foods. */
 export function useCatalog(): Catalog {
   const catalog = useCatalogStore((s) => s.catalog);
-  if (!catalog) throw new Error('Catalogue not loaded');
-  return catalog;
+  const custom = useAppStore((s) => s.customFoods);
+  const merged = useMemo(() => (catalog ? withCustomFoods(catalog, custom) : null), [catalog, custom]);
+  if (!merged) throw new Error('Catalogue not loaded');
+  return merged;
 }

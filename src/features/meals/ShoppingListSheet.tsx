@@ -1,10 +1,11 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { useMemo, useState } from 'react';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { ActionSheetIOS, Alert, Linking, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { useCatalog } from '@/catalog/catalog-store';
 import { AppText, Button, Card, Sheet, radius, space, useColors } from '@/design';
 import type { Profile } from '@/domain/profile';
+import { GROCERY_APPS, groceryQuery, shareOnWhatsApp } from '@/services/share';
 
 interface Props {
   visible: boolean;
@@ -63,19 +64,29 @@ export function ShoppingListSheet({ visible, profile, onClose }: Props) {
     setCheckedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const handleShare = async () => {
-    const mandiItems = initialList.filter((i) => i.category === 'mandi').map((i) => `• ${i.name} (${i.quantity})`).join('\n');
-    const dairyItems = initialList.filter((i) => i.category === 'dairy').map((i) => `• ${i.name} (${i.quantity})`).join('\n');
-    const kiranaItems = initialList.filter((i) => i.category === 'kirana').map((i) => `• ${i.name} (${i.quantity})`).join('\n');
+  // Only what's still to buy; ticked items are already in the bag.
+  const listMessage = () => {
+    const section = (emoji: string, title: string, cat: GroceryItem['category']) => {
+      const lines = initialList.filter((i) => i.category === cat && !checkedIds[i.id]).map((i) => `• ${i.name} (${i.quantity})`);
+      return lines.length ? `${emoji} *${title}:*\n${lines.join('\n')}\n\n` : '';
+    };
+    const body = section('🥦', 'Sabzi Mandi', 'mandi') + section('🥛', 'Dairy & Protein', 'dairy') + section('🌾', 'Kirana & Pantry', 'kirana');
+    return `🛒 *FitBuddy Weekly Mandi & Kirana List*\n\n${body || 'All bought! ✅\n\n'}_Curated by FitBuddy (Designed by Arkan Malik)_`;
+  };
 
-    const message =
-      `🛒 *FitBuddy Weekly Mandi & Kirana List*\n\n` +
-      `🥦 *Sabzi Mandi:*\n${mandiItems}\n\n` +
-      `🥛 *Dairy & Protein:*\n${dairyItems}\n\n` +
-      `🌾 *Kirana & Pantry:*\n${kiranaItems}\n\n` +
-      `_Curated by FitBuddy (Designed by Arkan Malik)_`;
+  const handleShare = () => Share.share({ message: listMessage() });
+  const handleWhatsApp = () => shareOnWhatsApp(listMessage());
 
-    await Share.share({ message });
+  const orderOnline = (item: GroceryItem) => {
+    const open = (i: number) => Linking.openURL(GROCERY_APPS[i].searchUrl(groceryQuery(item.name))).catch(() => {});
+    const labels = GROCERY_APPS.map((a) => a.label);
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions({ title: `Order ${groceryQuery(item.name)}`, options: [...labels, 'Cancel'], cancelButtonIndex: labels.length }, (i) => {
+        if (i < labels.length) open(i);
+      });
+    } else {
+      Alert.alert(`Order ${groceryQuery(item.name)}`, 'Search for it on', [...labels.map((text, i) => ({ text, onPress: () => open(i) })), { text: 'Cancel', style: 'cancel' }]);
+    }
   };
 
   const mandi = initialList.filter((i) => i.category === 'mandi');
@@ -96,8 +107,18 @@ export function ShoppingListSheet({ visible, profile, onClose }: Props) {
               Tick off items as you buy them at the market.
             </AppText>
           </View>
-          <Button label="Share / WhatsApp" icon="share-social-outline" compact onPress={handleShare} />
         </View>
+        <View style={styles.shareButtons}>
+          <View style={styles.flex}>
+            <Button label="WhatsApp" icon="logo-whatsapp" compact onPress={handleWhatsApp} />
+          </View>
+          <View style={styles.flex}>
+            <Button label="Share" icon="share-social-outline" variant="secondary" compact onPress={handleShare} />
+          </View>
+        </View>
+        <AppText variant="caption" color="textMuted">
+          Sends only the items you haven’t ticked. Tap 🛒 on an item to order it online.
+        </AppText>
       </Card>
 
       {/* Sabzi Mandi */}
@@ -106,7 +127,7 @@ export function ShoppingListSheet({ visible, profile, onClose }: Props) {
       </AppText>
       <Card padded={false}>
         {mandi.map((item, idx) => (
-          <ItemRow key={item.id} item={item} checked={!!checkedIds[item.id]} onToggle={() => toggleCheck(item.id)} isFirst={idx === 0} />
+          <ItemRow key={item.id} item={item} checked={!!checkedIds[item.id]} onToggle={() => toggleCheck(item.id)} onOrder={() => orderOnline(item)} isFirst={idx === 0} />
         ))}
       </Card>
 
@@ -116,7 +137,7 @@ export function ShoppingListSheet({ visible, profile, onClose }: Props) {
       </AppText>
       <Card padded={false}>
         {dairy.map((item, idx) => (
-          <ItemRow key={item.id} item={item} checked={!!checkedIds[item.id]} onToggle={() => toggleCheck(item.id)} isFirst={idx === 0} />
+          <ItemRow key={item.id} item={item} checked={!!checkedIds[item.id]} onToggle={() => toggleCheck(item.id)} onOrder={() => orderOnline(item)} isFirst={idx === 0} />
         ))}
       </Card>
 
@@ -126,14 +147,14 @@ export function ShoppingListSheet({ visible, profile, onClose }: Props) {
       </AppText>
       <Card padded={false}>
         {kirana.map((item, idx) => (
-          <ItemRow key={item.id} item={item} checked={!!checkedIds[item.id]} onToggle={() => toggleCheck(item.id)} isFirst={idx === 0} />
+          <ItemRow key={item.id} item={item} checked={!!checkedIds[item.id]} onToggle={() => toggleCheck(item.id)} onOrder={() => orderOnline(item)} isFirst={idx === 0} />
         ))}
       </Card>
     </Sheet>
   );
 }
 
-function ItemRow({ item, checked, onToggle, isFirst }: { item: GroceryItem; checked: boolean; onToggle: () => void; isFirst: boolean }) {
+function ItemRow({ item, checked, onToggle, onOrder, isFirst }: { item: GroceryItem; checked: boolean; onToggle: () => void; onOrder: () => void; isFirst: boolean }) {
   const c = useColors();
   return (
     <Pressable
@@ -159,12 +180,16 @@ function ItemRow({ item, checked, onToggle, isFirst }: { item: GroceryItem; chec
           {item.quantity}
         </AppText>
       </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Order ${item.name} online`} onPress={onOrder} hitSlop={8}>
+        <Ionicons name="cart-outline" size={20} color={c.primary} />
+      </Pressable>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  shareButtons: { flexDirection: 'row', gap: space.sm, marginTop: space.sm },
   shareRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
   sectionTitle: { marginTop: space.md, marginBottom: space.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },

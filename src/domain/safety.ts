@@ -1,4 +1,5 @@
-import type { SafetyAnswers } from './profile';
+import type { HealthCondition, PregnancySettings, SafetyAnswers } from './profile';
+import { addDays, toISODate, type ISODate } from './streaks';
 
 export type SafetyLevel = 'clear' | 'caution' | 'consult';
 
@@ -43,4 +44,51 @@ export function assessSafety(answers: SafetyAnswers, age: number): SafetyAssessm
     noDeficit,
     maxDeficitKcal: noDeficit ? 0 : level === 'clear' ? DEFAULT_MAX_DEFICIT_KCAL : CAUTIOUS_MAX_DEFICIT_KCAL,
   };
+}
+
+/** Weeks after birth with no calorie deficit at all, and with a gentle one after that. */
+export const POSTPARTUM_NO_DEFICIT_WEEKS = 12;
+
+interface ProfileSafetyInput {
+  safety: SafetyAnswers;
+  age: number;
+  pregnancy?: PregnancySettings;
+  conditions?: HealthCondition[];
+}
+
+/**
+ * The screening answers plus what the user set up later: pregnancy or postpartum mode, and
+ * ongoing conditions. Every plan, target and check-in goes through this.
+ */
+export function assessProfileSafety(p: ProfileSafetyInput, today: ISODate = toISODate(new Date())): SafetyAssessment {
+  const base = assessSafety(p.safety, p.age);
+  const reasons = [...base.reasons];
+  let { level, noDeficit, maxDeficitKcal, limitIntensity } = base;
+  const raise = (to: SafetyLevel) => {
+    if (to === 'consult' || level === 'clear') level = to;
+  };
+
+  if (p.pregnancy?.stage === 'pregnant') {
+    raise('consult');
+    reasons.push('You’re pregnant: follow your doctor’s advice on exercise and weight gain.');
+    noDeficit = true;
+    limitIntensity = true;
+  } else if (p.pregnancy?.stage === 'postpartum') {
+    const early = p.pregnancy.since > addDays(today, -7 * POSTPARTUM_NO_DEFICIT_WEEKS);
+    raise(early ? 'consult' : 'caution');
+    reasons.push(early ? 'You gave birth recently: get your doctor’s OK before training.' : 'You’re in the months after giving birth.');
+    limitIntensity = true;
+    if (early) noDeficit = true;
+    else maxDeficitKcal = Math.min(maxDeficitKcal, CAUTIOUS_MAX_DEFICIT_KCAL);
+  }
+
+  const conditions = p.conditions ?? [];
+  if ((conditions.includes('diabetes') || conditions.includes('high_bp')) && !p.safety.diabetesOrBpMedication) {
+    raise('caution');
+    reasons.push('You mentioned diabetes or high blood pressure.');
+    limitIntensity = true;
+    maxDeficitKcal = Math.min(maxDeficitKcal, CAUTIOUS_MAX_DEFICIT_KCAL);
+  }
+
+  return { level, reasons, limitIntensity, noDeficit, maxDeficitKcal: noDeficit ? 0 : maxDeficitKcal };
 }

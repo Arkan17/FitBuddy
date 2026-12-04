@@ -54,6 +54,8 @@ export const ReminderPrefsSchema = z.object({
   meals: z.boolean(),
   sleep: z.boolean(),
   weighIn: z.boolean(),
+  /** Optional so profiles saved before water reminders existed stay valid. */
+  water: z.boolean().optional(),
 });
 export type ReminderPrefs = z.infer<typeof ReminderPrefsSchema>;
 
@@ -111,6 +113,40 @@ export const FastingPeriodSchema = z
   .refine((f) => f.endDate >= f.startDate, 'End date must be on or after the start date');
 export type FastingPeriod = z.infer<typeof FastingPeriodSchema>;
 
+/** Ongoing conditions that change food suggestions and how hard workouts push. Not a diagnosis tool. */
+export const HEALTH_CONDITIONS = ['diabetes', 'pcos', 'thyroid', 'high_bp'] as const;
+export type HealthCondition = (typeof HEALTH_CONDITIONS)[number];
+
+export const CONDITION_LABELS: Record<HealthCondition, string> = {
+  diabetes: 'Diabetes / pre-diabetes',
+  pcos: 'PCOS / PCOD',
+  thyroid: 'Thyroid (hypo)',
+  high_bp: 'High blood pressure',
+};
+
+/** Menstrual cycle tracking. Dates are the first day of a period. */
+export const CycleSchema = z.object({
+  lastPeriodStart: isoDate,
+  cycleLength: z.number().int().min(21).max(45),
+  periodLength: z.number().int().min(2).max(10),
+});
+export type CycleSettings = z.infer<typeof CycleSchema>;
+
+/** Pregnancy or the months after birth. `since` is the due date while pregnant, the birth date after. */
+export const PregnancySchema = z.object({
+  stage: z.enum(['pregnant', 'postpartum']),
+  since: isoDate,
+});
+export type PregnancySettings = z.infer<typeof PregnancySchema>;
+
+/** A workout the user put together from the exercise library. */
+export const CustomWorkoutSchema = z.object({
+  id: z.string(),
+  name: z.string().trim().min(1).max(30),
+  exerciseIds: z.array(z.string()).min(1).max(15),
+});
+export type CustomWorkout = z.infer<typeof CustomWorkoutSchema>;
+
 /** Largest change weekly check-ins may make to the calorie target, either way. */
 export const MAX_CALORIE_OFFSET_KCAL = 300;
 
@@ -127,6 +163,12 @@ export const ProfileSchema = BasicsSchema.extend(GoalStepSchema.shape)
     fasting: FastingPeriodSchema.optional(),
     /** Optional so profiles created before programs existed stay valid. */
     program: ProgramEnrollmentSchema.optional(),
+    conditions: z.array(z.enum(HEALTH_CONDITIONS)).optional(),
+    cycle: CycleSchema.optional(),
+    pregnancy: PregnancySchema.optional(),
+    /** Planned exercise id → the one the user prefers instead. */
+    exerciseSwaps: z.record(z.string(), z.string()).optional(),
+    customWorkouts: z.array(CustomWorkoutSchema).max(20).optional(),
   });
 
 export type Profile = z.infer<typeof ProfileSchema>;

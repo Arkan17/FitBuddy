@@ -3,8 +3,12 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useColors } from '@/design';
 import { AccountScreen } from '@/screens/AccountScreen';
 import { AlarmScreen } from '@/screens/AlarmScreen';
+import { BuddiesScreen } from '@/screens/BuddiesScreen';
+import { CustomWorkoutScreen } from '@/screens/CustomWorkoutScreen';
 import { ExerciseScreen } from '@/screens/ExerciseScreen';
 import { FamilyKitchenScreen } from '@/screens/FamilyKitchenScreen';
+import { HealthProfileScreen } from '@/screens/HealthProfileScreen';
+import { HistoryScreen } from '@/screens/HistoryScreen';
 import { IntroScreen } from '@/screens/IntroScreen';
 import { OnboardingScreen } from '@/screens/OnboardingScreen';
 import { ProgramCompleteScreen } from '@/screens/ProgramCompleteScreen';
@@ -24,11 +28,12 @@ export function RootNavigator() {
   const hasProfile = useAppStore((s) => s.profile !== null);
   const isDemo = useAppStore((s) => s.isDemo);
   const introSeen = useAppStore((s) => s.introSeen);
+  const guest = useAppStore((s) => s.guest);
   const loggedIn = useAuth((s) => s.userId !== null);
   const c = useColors();
 
-  // An account is required once a backend exists; the sample profile is the one way to look around without one.
-  const needsLogin = isBackendConfigured && !loggedIn && !isDemo;
+  // With a backend, people log in, choose to continue as a guest, or look around with the sample profile.
+  const needsLogin = isBackendConfigured && !loggedIn && !isDemo && !guest;
 
   // Screens are swapped on login and profile state, so logging in, finishing onboarding or logging out needs no manual redirect.
   // Intro → Sign up / log in → Onboarding (new accounts only) → App.
@@ -72,12 +77,70 @@ export function RootNavigator() {
             }}
           />
           <Stack.Screen
+            name="Buddies"
+            component={BuddiesScreen}
+            options={{
+              headerShown: true,
+              title: 'Buddies',
+              headerStyle: { backgroundColor: c.background },
+              headerTintColor: c.text,
+              headerShadowVisible: false,
+            }}
+          />
+          <Stack.Screen
+            name="CustomWorkout"
+            component={CustomWorkoutScreen}
+            options={{
+              presentation: 'modal',
+              headerShown: true,
+              title: 'Your workout',
+              headerStyle: { backgroundColor: c.background },
+              headerTintColor: c.text,
+              headerShadowVisible: false,
+            }}
+          />
+          <Stack.Screen
+            name="HealthProfile"
+            component={HealthProfileScreen}
+            options={{
+              presentation: 'modal',
+              headerShown: true,
+              title: 'Health details',
+              headerStyle: { backgroundColor: c.background },
+              headerTintColor: c.text,
+              headerShadowVisible: false,
+            }}
+          />
+          <Stack.Screen
+            name="History"
+            component={HistoryScreen}
+            options={{
+              headerShown: true,
+              title: 'History',
+              headerStyle: { backgroundColor: c.background },
+              headerTintColor: c.text,
+              headerShadowVisible: false,
+            }}
+          />
+          <Stack.Screen
             name="Programs"
             component={ProgramsScreen}
             options={{
               presentation: 'modal',
               headerShown: true,
               title: 'Choose your program',
+              headerStyle: { backgroundColor: c.background },
+              headerTintColor: c.text,
+              headerShadowVisible: false,
+            }}
+          />
+          <Stack.Screen
+            name="Account"
+            component={AccountScreen}
+            options={{
+              presentation: 'modal',
+              headerShown: true,
+              title: 'Back up your plan',
               headerStyle: { backgroundColor: c.background },
               headerTintColor: c.text,
               headerShadowVisible: false,

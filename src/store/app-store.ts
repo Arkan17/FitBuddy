@@ -6,13 +6,15 @@ import { DEMO_FAMILY, DEMO_PROFILE, demoHistory } from '@/data/mock';
 import type { WeeklyCheckin } from '@/domain/checkin';
 import type { CoachProposal } from '@/domain/coach';
 import type { FamilyMember } from '@/domain/family';
+import type { CustomFood } from '@/domain/foods';
+import type { HealthDay } from '@/domain/health';
 import type { MealPlanItem } from '@/domain/meal-plan';
 import { ProfileSchema, type Profile, type ProfileDraft } from '@/domain/profile';
 import { PROGRAMS, enrollmentId, type ProgramEnrollment } from '@/domain/program';
 import type { ExerciseLog } from '@/domain/progression';
 import { addDays, toISODate, type ISODate } from '@/domain/streaks';
 import type { WorkoutLogEntry } from '@/domain/workouts';
-import { clearOutbox, enqueue } from '@/services/sync';
+import { clearOutbox, enqueue, newId } from '@/services/sync';
 
 export interface CoachMessage {
   id: string;
@@ -20,6 +22,15 @@ export interface CoachMessage {
   text: string;
   proposal?: CoachProposal;
   timestamp: string;
+}
+
+/** Tape measurements in cm; any of them may be skipped. One entry per day. */
+export interface BodyMeasurement {
+  date: ISODate;
+  waistCm?: number;
+  chestCm?: number;
+  armCm?: number;
+  hipCm?: number;
 }
 
 export interface WeightLogEntry {
@@ -45,18 +56,47 @@ interface PersistedState {
   exerciseLogs: ExerciseLog[];
   /** Other adults eating from the same kitchen. */
   family: FamilyMember[];
+  measurements: BodyMeasurement[];
+  /** Progress photo file names (in the app's documents folder) by date. Device-only; never uploaded. */
+  progressPhotos: Record<ISODate, string>;
   /** The intro slides show once, the first time the app opens. */
   introSeen: boolean;
   /** Program runs (see `enrollmentId`) whose completion has already been celebrated. */
   celebratedPrograms: string[];
   /** The account whose data this device holds. A different (or no) value means it must be downloaded once. */
   accountId: string | null;
+  /** Chose to use the app without an account; changes wait in the outbox until they log in. */
+  guest: boolean;
+  /** Spoken cues during workouts. Device-only. */
+  voiceCues: boolean;
+  /** Reading steps, active calories and sleep from Health Connect / Apple Health. Device-only. */
+  healthLinked: boolean;
+  healthDays: Record<ISODate, HealthDay>;
+  /** Dishes and saved meals the user added by hand. */
+  customFoods: CustomFood[];
+  /** App language. Device-only. */
+  language: AppLanguage;
+  /** First-run guides and one-time hints already shown (see `ScreenGuide`). Device-only. */
+  guidesSeen: string[];
 }
+
+export type AppLanguage = 'en' | 'hi';
 
 /** Everything that is saved to the user's account (the rest is device-only). */
 export type UserData = Pick<
   PersistedState,
-  'profile' | 'habitChecks' | 'workoutLog' | 'mealPlans' | 'weightLogs' | 'sleepLogs' | 'waterLogs' | 'checkins' | 'exerciseLogs' | 'family'
+  | 'profile'
+  | 'habitChecks'
+  | 'workoutLog'
+  | 'mealPlans'
+  | 'weightLogs'
+  | 'sleepLogs'
+  | 'waterLogs'
+  | 'checkins'
+  | 'exerciseLogs'
+  | 'family'
+  | 'measurements'
+  | 'customFoods'
 >;
 
 interface AppState extends PersistedState {
@@ -83,11 +123,24 @@ interface AppState extends PersistedState {
   logExerciseSets: (log: ExerciseLog) => void;
   saveFamilyMember: (member: FamilyMember) => void;
   removeFamilyMember: (id: string) => void;
+  logMeasurement: (m: BodyMeasurement) => void;
+  setProgressPhoto: (date: ISODate, fileName: string | null) => void;
+  saveCustomFood: (food: CustomFood) => void;
+  removeCustomFood: (id: string) => void;
+  /** Copies what was eaten at `slot` on `fromDate` into `toDate` as eaten. Returns how many items were added. */
+  repeatMeal: (fromDate: ISODate, toDate: ISODate, slot: MealPlanItem['slot']) => number;
+  setLanguage: (language: AppLanguage) => void;
   resetAll: () => void;
   /** Replaces this device's copy of the account data with what the server has. */
   replaceUserData: (data: UserData, accountId: string) => void;
   setAccountId: (accountId: string) => void;
   markIntroSeen: () => void;
+  markGuideSeen: (key: string) => void;
+  startAsGuest: () => void;
+  setVoiceCues: (on: boolean) => void;
+  setHealthLinked: (on: boolean) => void;
+  /** Stores what the health app reported; its sleep fills days the user hasn't logged by hand. */
+  mergeHealthDays: (days: Record<ISODate, HealthDay>) => void;
   /** Enrols in a program starting today; updates the goal and focus areas to match. */
   startProgram: (program: Pick<ProgramEnrollment, 'key' | 'weeks'>) => void;
   markProgramCelebrated: (program: ProgramEnrollment) => void;
@@ -108,9 +161,18 @@ const initial: PersistedState = {
   checkins: [],
   exerciseLogs: [],
   family: [],
+  measurements: [],
+  progressPhotos: {},
   introSeen: false,
   celebratedPrograms: [],
   accountId: null,
+  guest: false,
+  voiceCues: true,
+  healthLinked: false,
+  healthDays: {},
+  customFoods: [],
+  language: 'en',
+  guidesSeen: [],
 };
 
 // Sync helpers ----------------------------------------------------------------
@@ -147,6 +209,11 @@ function syncProfile(p: Profile) {
       calorie_offset_kcal: p.calorieOffsetKcal ?? 0,
       fasting: p.fasting ?? null,
       program: p.program ?? null,
+      conditions: p.conditions ?? [],
+      cycle: p.cycle ?? null,
+      pregnancy: p.pregnancy ?? null,
+      exercise_swaps: p.exerciseSwaps ?? {},
+      custom_workouts: p.customWorkouts ?? [],
       updated_at: new Date().toISOString(),
     },
   });
@@ -193,6 +260,43 @@ function syncFamilyMember(m: FamilyMember) {
       diet_type: m.dietType,
       health: m.health,
       updated_at: new Date().toISOString(),
+    },
+  });
+}
+
+function syncMeasurement(m: BodyMeasurement) {
+  enqueue({
+    kind: 'upsert',
+    table: 'body_measurements',
+    key: m.date,
+    onConflict: 'user_id,measured_on',
+    row: {
+      measured_on: m.date,
+      waist_cm: m.waistCm ?? null,
+      chest_cm: m.chestCm ?? null,
+      arm_cm: m.armCm ?? null,
+      hip_cm: m.hipCm ?? null,
+      updated_at: new Date().toISOString(),
+    },
+  });
+}
+
+function syncCustomFood(f: CustomFood) {
+  enqueue({
+    kind: 'upsert',
+    table: 'custom_foods',
+    key: f.id,
+    onConflict: 'id',
+    row: {
+      id: f.id,
+      name: f.name,
+      category: f.category,
+      meal_slots: f.mealSlots,
+      unit_label: f.unitLabel,
+      kcal: f.kcal,
+      protein_g: f.proteinG,
+      items: f.items ?? null,
+      updated_at: f.updatedAt,
     },
   });
 }
@@ -254,6 +358,8 @@ export function enqueueAllUserData() {
   const s = useAppStore.getState();
   if (s.isDemo || !s.profile) return;
   syncProfile(s.profile);
+  // Meals may log custom foods; send those first so nothing points at a missing food.
+  s.customFoods.forEach(syncCustomFood);
   // Parents first: a substitute references the item it replaces.
   const items = Object.values(s.mealPlans).flat();
   items.filter((i) => !i.substituteFor).forEach(syncMealItem);
@@ -266,6 +372,7 @@ export function enqueueAllUserData() {
   s.checkins.forEach(syncCheckin);
   s.exerciseLogs.forEach(syncExerciseLog);
   s.family.forEach(syncFamilyMember);
+  s.measurements.forEach(syncMeasurement);
 }
 
 export const useAppStore = create<AppState>()(
@@ -328,6 +435,7 @@ export const useAppStore = create<AppState>()(
           ];
           set({
             ...initial,
+            language: get().language,
             // Mid-way through a program so the progress card has something to show.
             profile: { ...DEMO_PROFILE, program: { key: 'lose_belly', weeks: 12, startDate: addDays(today, -25) } },
             isDemo: true,
@@ -385,9 +493,9 @@ export const useAppStore = create<AppState>()(
           const currentLogs = get().weightLogs.filter((w) => w.date !== date);
           const nextLogs = [...currentLogs, { date, weightKg }].sort((a, b) => a.date.localeCompare(b.date));
           set({ weightLogs: nextLogs });
-          // Also update profile weight if logged for latest date
+          // The profile follows the newest weigh-in; filling in an older day leaves it alone.
           const p = get().profile;
-          if (p) {
+          if (p && nextLogs[nextLogs.length - 1].date === date) {
             set({ profile: { ...p, weightKg } });
             if (live()) syncProfile({ ...p, weightKg });
           }
@@ -435,17 +543,87 @@ export const useAppStore = create<AppState>()(
           if (live()) enqueue({ kind: 'delete', table: 'family_members', key: id, match: { id } });
         },
 
-        resetAll: () => {
-          clearOutbox();
-          // Starting over should not replay the intro.
-          set({ ...initial, introSeen: true });
+        logMeasurement: (m) => {
+          const measurements = [...get().measurements.filter((x) => x.date !== m.date), m].sort((a, b) => a.date.localeCompare(b.date));
+          set({ measurements });
+          if (live()) syncMeasurement(m);
         },
 
-        replaceUserData: (data, accountId) => set({ ...data, accountId, isDemo: false, draft: {}, introSeen: true }),
+        setProgressPhoto: (date, fileName) => {
+          const progressPhotos = { ...get().progressPhotos };
+          if (fileName) progressPhotos[date] = fileName;
+          else delete progressPhotos[date];
+          set({ progressPhotos });
+        },
 
-        setAccountId: (accountId) => set({ accountId }),
+        saveCustomFood: (food) => {
+          const exists = get().customFoods.some((f) => f.id === food.id);
+          set({ customFoods: exists ? get().customFoods.map((f) => (f.id === food.id ? food : f)) : [...get().customFoods, food] });
+          if (live()) syncCustomFood(food);
+        },
+
+        // Meals already logged with this food keep their numbers on the server; on this phone they
+        // drop out of the totals, like any food that leaves the catalogue.
+        removeCustomFood: (id) => {
+          set({ customFoods: get().customFoods.filter((f) => f.id !== id) });
+          if (live()) enqueue({ kind: 'delete', table: 'custom_foods', key: id, match: { id } });
+        },
+
+        repeatMeal: (fromDate, toDate, slot) => {
+          const source = (get().mealPlans[fromDate] ?? []).filter((i) => i.slot === slot && i.status === 'eaten');
+          if (!source.length) return 0;
+          const existing = get().mealPlans[toDate] ?? [];
+          const start = existing.filter((i) => i.slot === slot).reduce((m, i) => Math.max(m, i.position), 0) + 1;
+          const now = new Date().toISOString();
+          const added: MealPlanItem[] = source.map((i, n) => ({
+            id: newId(),
+            date: toDate,
+            slot,
+            position: start + n,
+            foodKey: i.foodKey,
+            unitKey: i.unitKey,
+            quantity: i.quantity,
+            status: 'eaten',
+            updatedAt: now,
+          }));
+          set({ mealPlans: { ...get().mealPlans, [toDate]: [...existing, ...added] } });
+          if (live()) added.forEach(syncMealItem);
+          return added.length;
+        },
+
+        setLanguage: (language) => set({ language }),
+
+        resetAll: () => {
+          clearOutbox();
+          // Starting over should not replay the intro, nor ask a guest to log in.
+          set({ ...initial, introSeen: true, guest: get().guest, language: get().language });
+        },
+
+        replaceUserData: (data, accountId) => set({ ...data, accountId, isDemo: false, guest: false, draft: {}, introSeen: true }),
+
+        setAccountId: (accountId) => set({ accountId, guest: false }),
 
         markIntroSeen: () => set({ introSeen: true }),
+
+        markGuideSeen: (key) => {
+          if (!get().guidesSeen.includes(key)) set({ guidesSeen: [...get().guidesSeen, key] });
+        },
+
+        startAsGuest: () => set({ guest: true, isDemo: false, introSeen: true }),
+
+        setVoiceCues: (voiceCues) => set({ voiceCues }),
+
+        setHealthLinked: (healthLinked) => set(healthLinked ? { healthLinked } : { healthLinked, healthDays: {} }),
+
+        mergeHealthDays: (days) => {
+          set({ healthDays: { ...get().healthDays, ...days } });
+          const sleepLogs = get().sleepLogs;
+          for (const [date, d] of Object.entries(days)) {
+            if (d.sleepHours && sleepLogs[date] === undefined && d.sleepHours >= 1 && d.sleepHours <= 16) {
+              get().logSleep(date, Math.min(12, Math.max(4, d.sleepHours)));
+            }
+          }
+        },
 
         startProgram: ({ key, weeks }) => {
           const def = PROGRAMS[key];
@@ -481,9 +659,18 @@ export const useAppStore = create<AppState>()(
         checkins,
         exerciseLogs,
         family,
+        measurements,
+        progressPhotos,
         introSeen,
         celebratedPrograms,
         accountId,
+        guest,
+        voiceCues,
+        healthLinked,
+        healthDays,
+        customFoods,
+        language,
+        guidesSeen,
       }) => ({
         profile,
         draft,
@@ -499,9 +686,18 @@ export const useAppStore = create<AppState>()(
         checkins,
         exerciseLogs,
         family,
+        measurements,
+        progressPhotos,
         introSeen,
         celebratedPrograms,
         accountId,
+        guest,
+        voiceCues,
+        healthLinked,
+        healthDays,
+        customFoods,
+        language,
+        guidesSeen,
       }),
       // Never trust persisted data blindly: an invalid profile sends the user back to onboarding.
       merge: (persisted, current) => {
@@ -519,10 +715,19 @@ export const useAppStore = create<AppState>()(
           checkins: p.checkins ?? [],
           exerciseLogs: p.exerciseLogs ?? [],
           family: p.family ?? [],
+          measurements: p.measurements ?? [],
+          progressPhotos: p.progressPhotos ?? {},
           // Anyone who already has a profile has been through the intro in spirit.
           introSeen: p.introSeen ?? !!profile.success,
           celebratedPrograms: p.celebratedPrograms ?? [],
           accountId: p.accountId ?? null,
+          guest: p.guest ?? false,
+          voiceCues: p.voiceCues ?? true,
+          healthLinked: p.healthLinked ?? false,
+          healthDays: p.healthDays ?? {},
+          customFoods: p.customFoods ?? [],
+          language: p.language ?? 'en',
+          guidesSeen: p.guidesSeen ?? [],
           profile: profile.success ? profile.data : null,
         };
       },

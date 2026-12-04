@@ -1,7 +1,7 @@
 import type { MealSlot, SkipStrategy } from '@/catalog/types';
 
 import { FASTING_RULES, fastingFoodPool } from './fasting';
-import { isFoodAllowed, type FoodIndex } from './foods';
+import { isFoodAllowed, isHomeFood, type FoodIndex } from './foods';
 import { estimateMeal, findUnit, MAX_COST_TIER, portionFor, suggestDayMeals, type MealEstimate } from './nutrition';
 import type { BudgetTier, DietType, FastingMode } from './profile';
 import type { ISODate } from './streaks';
@@ -136,6 +136,8 @@ export function suggestSubstitutes(input: SubstituteInput): SubstituteOption[] {
     (f) =>
       !exclude.has(f.key) &&
       isFoodAllowed(f, profile.dietType) &&
+      // Restaurant food is only a fair swap for a meal that was eaten outside anyway.
+      (anyRole || isHomeFood(f)) &&
       (anyRole || f.role === original.role) &&
       (f.mealSlots.includes(item.slot) || anyRole) &&
       // Never push meat as a new purchase; respect the budget for anything new.
@@ -154,7 +156,7 @@ export function suggestSubstitutes(input: SubstituteInput): SubstituteOption[] {
   // A quick option from another role beats no option when there is no time to cook.
   if (!candidates.length && strategy === 'quick') {
     candidates = Object.values(foods).filter(
-      (f) => f.quick && !exclude.has(f.key) && isFoodAllowed(f, profile.dietType) && f.category !== 'meat',
+      (f) => f.quick && isHomeFood(f) && !exclude.has(f.key) && isFoodAllowed(f, profile.dietType) && f.category !== 'meat',
     );
   }
   if (!candidates.length && strategy === 'other_household') candidates = base;

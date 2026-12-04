@@ -14,7 +14,7 @@ if linkage != nil
   use_frameworks! :linkage => linkage.to_sym
 end
 
-target 'FitSaathi' do
+target 'FitBuddy' do
   config = use_native_modules!
 
   # Google Sign-In's Swift dependencies need module maps when linked statically.

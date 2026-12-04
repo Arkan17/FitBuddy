@@ -1,5 +1,6 @@
 import type { WeeklyCheckin } from '@/domain/checkin';
 import type { FamilyMember } from '@/domain/family';
+import type { CustomFood } from '@/domain/foods';
 import type { MealPlanItem } from '@/domain/meal-plan';
 import { ProfileSchema, type Profile } from '@/domain/profile';
 import type { SetLog } from '@/domain/progression';
@@ -55,6 +56,11 @@ interface ProfileRow {
   calorie_offset_kcal: number;
   fasting: unknown;
   program: unknown;
+  conditions: string[] | null;
+  cycle: unknown;
+  pregnancy: unknown;
+  exercise_swaps: unknown;
+  custom_workouts: unknown;
   created_at: string;
 }
 
@@ -117,12 +123,18 @@ function toProfile(r: ProfileRow): Profile | null {
     calorieOffsetKcal: r.calorie_offset_kcal,
     fasting: r.fasting ?? undefined,
     program: r.program ?? undefined,
+    // Empty values are left out so profiles saved before these columns existed stay identical.
+    conditions: r.conditions?.length ? r.conditions : undefined,
+    cycle: r.cycle ?? undefined,
+    pregnancy: r.pregnancy ?? undefined,
+    exerciseSwaps: r.exercise_swaps && Object.keys(r.exercise_swaps).length ? r.exercise_swaps : undefined,
+    customWorkouts: Array.isArray(r.custom_workouts) && r.custom_workouts.length ? r.custom_workouts : undefined,
   });
   return parsed.success ? parsed.data : null;
 }
 
 export async function fetchUserData(): Promise<UserData> {
-  const [profiles, meals, habits, workouts, weights, sleep, water, checkins, exercises, family] = await Promise.all([
+  const [profiles, meals, habits, workouts, weights, sleep, water, checkins, exercises, family, measurements, customFoods] = await Promise.all([
     fetchAll<ProfileRow>('profiles', ['user_id']),
     fetchAll<MealRow>('meal_plan_items', ['plan_date', 'position', 'id']),
     fetchAll<{ checked_on: ISODate; habit_key: string }>('habit_checks', ['checked_on', 'habit_key']),
@@ -136,6 +148,8 @@ export async function fetchUserData(): Promise<UserData> {
     ),
     fetchAll<{ performed_on: ISODate; exercise_id: string; sets: SetLog[] }>('exercise_logs', ['performed_on', 'exercise_id']),
     fetchAll<FamilyRow>('family_members', ['id']),
+    fetchAll<MeasurementRow>('body_measurements', ['measured_on']),
+    fetchAll<CustomFoodRow>('custom_foods', ['id']),
   ]);
 
   const mealPlans: Record<ISODate, MealPlanItem[]> = {};
@@ -187,5 +201,48 @@ export async function fetchUserData(): Promise<UserData> {
       dietType: r.diet_type,
       health: r.health,
     })),
+    measurements: measurements.map((r) => ({
+      date: r.measured_on,
+      waistCm: optionalNumber(r.waist_cm),
+      chestCm: optionalNumber(r.chest_cm),
+      armCm: optionalNumber(r.arm_cm),
+      hipCm: optionalNumber(r.hip_cm),
+    })),
+    customFoods: customFoods.map(
+      (r): CustomFood => ({
+        id: r.id,
+        name: r.name,
+        category: r.category,
+        mealSlots: r.meal_slots,
+        unitLabel: r.unit_label,
+        kcal: r.kcal,
+        proteinG: Number(r.protein_g),
+        items: r.items ?? undefined,
+        updatedAt: r.updated_at,
+      }),
+    ),
   };
 }
+
+interface CustomFoodRow {
+  id: string;
+  name: string;
+  category: CustomFood['category'];
+  meal_slots: CustomFood['mealSlots'];
+  unit_label: string;
+  kcal: number;
+  protein_g: number | string;
+  items: CustomFood['items'] | null;
+  updated_at: string;
+}
+
+interface MeasurementRow {
+  measured_on: ISODate;
+  waist_cm: number | null;
+  chest_cm: number | null;
+  arm_cm: number | null;
+  hip_cm: number | null;
+}
+
+/** Postgres numerics arrive as strings; null means the measurement was skipped. */
+const optionalNumber = (v: number | string | null) => (v === null ? undefined : Number(v));

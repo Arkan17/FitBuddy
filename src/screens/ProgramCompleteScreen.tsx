@@ -121,7 +121,7 @@ function Celebration({ program }: { program: ProgramEnrollment }) {
           style={[
             styles.trophy,
             {
-              backgroundColor: c.accent,
+              backgroundColor: c.heroAccent,
               transform: [
                 { scale: pop },
                 {
@@ -137,7 +137,7 @@ function Celebration({ program }: { program: ProgramEnrollment }) {
           <Ionicons name="trophy" size={64} color={c.hero} />
         </Animated.View>
 
-        <AppText variant="overline" color="accent" align="center">
+        <AppText variant="overline" color="heroAccent" align="center">
           Shabaash{name ? `, ${name}` : ''}!
         </AppText>
         <AppText
@@ -165,7 +165,7 @@ function Celebration({ program }: { program: ProgramEnrollment }) {
         </View>
 
         <View style={styles.note}>
-          <Ionicons name="camera-outline" size={18} color={c.accent} />
+          <Ionicons name="camera-outline" size={18} color={c.heroAccent} />
           <AppText variant="small" color="onHeroMuted" style={styles.flex}>
             Take a photo and your waist measurement today. Next time, compare
             against this one.
@@ -178,7 +178,7 @@ function Celebration({ program }: { program: ProgramEnrollment }) {
             onPress={() => navigation.replace('Programs')}
             style={({ pressed }) => [
               styles.primary,
-              { backgroundColor: c.accent, opacity: pressed ? 0.9 : 1 },
+              { backgroundColor: c.heroAccent, opacity: pressed ? 0.9 : 1 },
             ]}
           >
             <AppText variant="bodyStrong" style={{ color: c.hero }}>
@@ -247,7 +247,7 @@ function Confetti() {
         size: 6 + Math.random() * 8,
         spin: Math.random() > 0.5 ? 1 : -1,
         drift: (Math.random() - 0.5) * 80,
-        color: [c.accent, c.primary, c.onHero, c.protein][i % 4],
+        color: [c.heroAccent, c.primary, c.onHero, c.protein][i % 4],
         value: new Animated.Value(0),
       })),
     [width, c],

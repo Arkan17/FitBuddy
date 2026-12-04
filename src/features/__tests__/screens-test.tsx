@@ -100,6 +100,17 @@ describe('Meal timing on Today', () => {
     expect(screen.queryByText(/on hold until you log your meals/)).toBeNull();
   });
 
+  it('greets a brand-new user instead of warning about meals that passed before they joined', async () => {
+    const profile = useAppStore.getState().profile!;
+    await act(async () => useAppStore.setState({ profile: { ...profile, displayName: 'Asha', createdAt: new Date().toISOString() } }));
+    await renderWithProviders(<TodayScreen />);
+    expect(screen.getByText('Hey Asha 👋')).toBeTruthy();
+    expect(screen.queryByText('You haven’t logged breakfast yet')).toBeNull();
+    expect(screen.queryByText(/on hold until you log your meals/)).toBeNull();
+    await fireEvent.press(screen.getByText('Skip for today'));
+    expect(screen.queryByText('Hey Asha 👋')).toBeNull();
+  });
+
   it('shows where the user is in their program', async () => {
     await renderWithProviders(<TodayScreen />);
     expect(screen.getByText('Lose belly fat · 12 weeks')).toBeTruthy();

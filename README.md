@@ -1,6 +1,6 @@
-# FitSaathi
+# FitBuddy
 
-FitSaathi is a React Native app for fitness, nutrition, and habit coaching.
+FitBuddy is a React Native app for fitness, nutrition, and habit coaching.
 
 ## Prerequisites
 

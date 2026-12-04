@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Button, Card, Chip, Field, Sheet, space } from '@/design';
+import { AppText, Banner, Button, Card, Chip, Field, Sheet, space } from '@/design';
 import {
   ENERGY_LEVELS,
   HUNGER_LEVELS,
@@ -13,8 +13,9 @@ import {
 } from '@/domain/checkin';
 import { calculateTargets } from '@/domain/energy';
 import type { Profile } from '@/domain/profile';
-import { assessSafety } from '@/domain/safety';
+import { assessProfileSafety } from '@/domain/safety';
 import { toISODate } from '@/domain/streaks';
+import { cycleStatus, waterWeightLikely } from '@/domain/womens-health';
 import { useAppStore } from '@/store/app-store';
 
 const ENERGY_LABELS: Record<EnergyLevel, string> = { low: 'Low 😴', ok: 'Okay 🙂', good: 'Great ⚡' };
@@ -68,7 +69,7 @@ export function CheckinSheet({ visible, profile, onClose }: Props) {
       energy,
       hunger,
       currentOffsetKcal: currentOffset,
-      noDeficit: assessSafety(profile.safety, profile.age).noDeficit,
+      noDeficit: assessProfileSafety(profile).noDeficit,
     });
     const rate = trend ? `${trend.kgPerWeek > 0 ? '+' : ''}${trend.kgPerWeek} kg/week over ${trend.spanDays} days (${trend.points} weigh-ins)` : null;
     setResult({ rec, weightKg, rate });
@@ -114,6 +115,11 @@ export function CheckinSheet({ visible, profile, onClose }: Props) {
               {result.rec.detail}
             </AppText>
           </Card>
+          {profile.cycle && !profile.pregnancy && waterWeightLikely(cycleStatus(profile.cycle, today)) ? (
+            <Banner tone="info" title="Your cycle may be adding water weight">
+              Around your period the scale often reads 0.5–2 kg higher. If this week looks off, keep your plan and check the trend next week.
+            </Banner>
+          ) : null}
           {result.rec.deltaKcal ? (
             <>
               <AppText variant="small" color="textMuted" align="center">

@@ -3,7 +3,8 @@
  * These types mirror the tables; `buildCatalog` adds lookup indexes once per fetch.
  */
 
-export type FoodCategory = 'grain' | 'dal' | 'sabzi' | 'dairy' | 'egg' | 'meat' | 'snack' | 'fruit' | 'drink';
+/** 'outside' is restaurant and street food: logged when eaten, never planned. */
+export type FoodCategory = 'grain' | 'dal' | 'sabzi' | 'dairy' | 'egg' | 'meat' | 'snack' | 'fruit' | 'drink' | 'outside';
 export type FoodTag = 'dairy' | 'egg' | 'meat';
 /** Role on the plate. Substitutes are picked from the same role. */
 export type FoodRole = 'base' | 'protein' | 'veg' | 'extra';
@@ -85,7 +86,10 @@ export interface CatalogData {
 }
 
 export interface Catalog extends CatalogData {
+  /** Catalogue foods plus the user's own (keys "custom:<id>"). */
   foodsByKey: Record<string, Food>;
+  /** The user's own foods and saved meals, as foods. Not in `foods`, which is the shared catalogue. */
+  customFoods: Food[];
   exercisesById: Record<string, Exercise>;
 }
 
@@ -93,6 +97,7 @@ export function buildCatalog(data: CatalogData): Catalog {
   return {
     ...data,
     foodsByKey: Object.fromEntries(data.foods.map((f) => [f.key, f])),
+    customFoods: [],
     exercisesById: Object.fromEntries(data.exercises.map((e) => [e.id, e])),
   };
 }

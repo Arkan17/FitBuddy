@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1A9E87"/>
+      <stop offset="1" stop-color="#0A5A4F"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.36" r="0.46">
+      <stop offset="0" stop-color="#5FD3B5" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#5FD3B5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="leafR" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#EE5F12"/>
+      <stop offset="1" stop-color="#FFA24C"/>
+    </linearGradient>
+    <linearGradient id="leafL" x1="1" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#FFC27A"/>
+      <stop offset="1" stop-color="#FFE7C2"/>
+    </linearGradient>
+    <linearGradient id="bowl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FFE9CC"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#04332C" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+    <g filter="url(#shadow)">
+    <!-- sprout: stem + two leaves opening in a V -->
+    <path d="M512 600 C 512 530 506 480 514 422" fill="none" stroke="#FFD39A" stroke-width="26" stroke-linecap="round"/>
+    <path d="M516 420 C 560 300 680 230 800 236 C 790 360 680 450 516 420 Z" fill="url(#leafR)"/>
+    <path d="M540 410 C 610 360 680 310 760 268" fill="none" stroke="#FFD39A" stroke-width="12" stroke-linecap="round" opacity="0.7"/>
+    <path d="M506 470 C 470 380 380 320 270 330 C 290 430 380 490 506 470 Z" fill="url(#leafL)"/>
+    <path d="M488 460 C 430 420 370 380 310 352" fill="none" stroke="#F0A35A" stroke-width="10" stroke-linecap="round" opacity="0.6"/>
+    <!-- katori with a buddy face -->
+    <path d="M226 604 H798 A286 248 0 0 1 226 604 Z" fill="url(#bowl)"/>
+    <rect x="204" y="574" width="616" height="60" rx="30" fill="#FFD39A"/>
+    <circle cx="424" cy="700" r="24" fill="#0F6B5F"/>
+    <circle cx="600" cy="700" r="24" fill="#0F6B5F"/>
+    <circle cx="370" cy="752" r="26" fill="#FFB27A" opacity="0.55"/>
+    <circle cx="654" cy="752" r="26" fill="#FFB27A" opacity="0.55"/>
+    <path d="M436 764 Q512 822 588 764" fill="none" stroke="#0F6B5F" stroke-width="28" stroke-linecap="round"/>
+  </g>
+</svg>

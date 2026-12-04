@@ -20,7 +20,7 @@ export type RootStackParamList = {
   ProgramComplete: undefined;
   Tabs: NavigatorScreenParams<TabParamList>;
   Settings: undefined;
-  /** Sign up or log in with an email code. Required before onboarding. */
+  /** Sign up or log in with an email code. Before onboarding, or later from Settings for guests. */
   Account: undefined;
   Exercise: { exerciseId: string };
   /** Full-screen workout alarm, opened from the alarm notification. */
@@ -29,6 +29,14 @@ export type RootStackParamList = {
   WorkoutSession: { sessionId: string };
   /** Cooking quantities for everyone eating from the same kitchen. */
   FamilyKitchen: undefined;
+  /** Accountability buddies: streaks, today's status and nudges. */
+  Buddies: undefined;
+  /** Month calendar, any day's log, and long-term charts. */
+  History: undefined;
+  /** Build a new workout, or edit one of the user's own. */
+  CustomWorkout: { workoutId?: string } | undefined;
+  /** Conditions, cycle tracking and pregnancy / postpartum mode. */
+  HealthProfile: undefined;
 };
 
 export type RootScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>;

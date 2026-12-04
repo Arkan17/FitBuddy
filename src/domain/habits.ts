@@ -1,5 +1,8 @@
 import type { HabitDef } from '@/catalog/types';
 
+/** Daily water target, in glasses. */
+export const WATER_GOAL = 8;
+
 export interface HabitContext {
   sleepTime: string;
   wakeTime: string;

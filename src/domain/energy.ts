@@ -1,5 +1,5 @@
 import type { ActivityLevel, Experience, Goal, Profile, Sex } from './profile';
-import { assessSafety } from './safety';
+import { assessProfileSafety } from './safety';
 
 export interface Range {
   low: number;
@@ -78,13 +78,14 @@ export function proteinTarget(goal: Goal, weightKg: number, heightCm: number): R
 type TargetInput = Pick<
   Profile,
   'sex' | 'weightKg' | 'heightCm' | 'age' | 'activityLevel' | 'goal' | 'experience' | 'safety' | 'calorieOffsetKcal'
->;
+> &
+  Partial<Pick<Profile, 'pregnancy' | 'conditions'>>;
 
 /** Largest daily surplus we suggest, check-in tweaks included. */
 export const MAX_SURPLUS_KCAL = 500;
 
 export function calculateTargets(p: TargetInput): DailyTargets {
-  const safety = assessSafety(p.safety, p.age);
+  const safety = assessProfileSafety(p);
   const bmr = bmrMifflinStJeor(p.sex, p.weightKg, p.heightCm, p.age);
   const maintenance = bmr * ACTIVITY_MULTIPLIERS[p.activityLevel];
   const notes: string[] = [];

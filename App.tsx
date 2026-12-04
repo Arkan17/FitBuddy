@@ -1,24 +1,24 @@
 import { createNavigationContainerRef, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
-import { StatusBar, View } from 'react-native';
+import { StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useCatalogStore } from '@/catalog/catalog-store';
 import { EmptyState, ErrorState, LoadingState, useColors, useIsDark } from '@/design';
+import { useNudgePolling } from '@/features/buddies/use-nudges';
+import { useHealthSync } from '@/features/health/use-health-sync';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import type { RootStackParamList } from '@/navigation/types';
 import { useActiveAlarm } from '@/screens/AlarmScreen';
 import { SplashScreen } from '@/screens/SplashScreen';
+import { WATER_GOAL } from '@/domain/habits';
+import { planReminders, selfLoggedDays } from '@/domain/reminders';
+import { toISODate } from '@/domain/streaks';
 import { handleAlarmEvent, launchedFromAlarm, notifee, scheduleWorkoutAlarms } from '@/services/alarm';
+import { handleReminderEvent, scheduleReminders } from '@/services/reminders';
 import { startAuthListener, syncDown, useAuth } from '@/services/account';
 import { isBackendConfigured } from '@/services/supabase';
-import { useAppStore } from '@/store/app-store';
-
-// Dev builds without Supabase keys run on the bundled seed catalogue. Metro strips this from release builds.
-if (__DEV__ && !isBackendConfigured) {
-  const { testCatalog } = require('@/catalog/__fixtures__/catalog') as typeof import('@/catalog/__fixtures__/catalog');
-  useCatalogStore.persist.onFinishHydration(() => useCatalogStore.setState({ catalog: testCatalog, status: 'ready' }));
-}
+import { selectActiveDates, useAppStore } from '@/store/app-store';
 
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
@@ -60,8 +60,35 @@ export default function App() {
     scheduleWorkoutAlarms({ enabled: enabled === 'true', time, daysPerWeek: Number(days) }).catch(() => {});
   }, [alarmKey, hydrated]);
 
+  useHealthSync(useAppStore((s) => s.hydrated && s.healthLinked && !s.isDemo));
+  useNudgePolling(isBackendConfigured && !!userId && !isDemo);
+
+  // Nudges follow the profile's times and switches; water ones stop once today's goal is met and
+  // a meal's stops once it is logged.
+  const waterDone = useAppStore((s) => (s.waterLogs[toISODate(new Date())] ?? 0) >= WATER_GOAL);
+  const mealsLogged = useAppStore((s) =>
+    [...new Set((s.mealPlans[toISODate(new Date())] ?? []).filter((i) => i.status === 'eaten').map((i) => i.slot))].sort().join(','),
+  );
+  const nudgeKey =
+    profile && !isDemo ? JSON.stringify([profile.reminders, profile.wakeTime, profile.sleepTime, waterDone, mealsLogged, toISODate(new Date())]) : 'off';
+  useEffect(() => {
+    if (!hydrated) return;
+    const s = useAppStore.getState();
+    const p = s.profile;
+    const today = toISODate(new Date());
+    const glasses = s.waterLogs[today] ?? 0;
+    const active = selectActiveDates(s).filter((d) => d <= today).sort();
+    const ctx = {
+      loggedToday: [...new Set((s.mealPlans[today] ?? []).filter((i) => i.status === 'eaten').map((i) => i.slot))],
+      selfLoggedDays: p ? selfLoggedDays(s.mealPlans, p, today) : {},
+      lastActive: active.at(-1) ?? null,
+    };
+    scheduleReminders(nudgeKey === 'off' || !p ? [] : planReminders(p, new Date(), glasses, ctx)).catch(() => {});
+  }, [nudgeKey, hydrated]);
+
   useEffect(() => notifee.onForegroundEvent(async (e) => {
     if ((await handleAlarmEvent(e)) === 'open') openAlarm(e.detail.notification?.id ?? null);
+    await handleReminderEvent(e);
   }), []);
 
   const base = isDark ? DarkTheme : DefaultTheme;
@@ -102,7 +129,7 @@ export default function App() {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background} />
       {/* Wait for persisted state and the saved login so we don't flash onboarding or login for returning users. */}
       {!hydrated || !authReady ? null : gate ? (
-        <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center' }}>{gate}</View>
+        <View style={[styles.gate, { backgroundColor: colors.background }]}>{gate}</View>
       ) : (
         <NavigationContainer
           ref={navigationRef}
@@ -117,3 +144,7 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  gate: { flex: 1, justifyContent: 'center' },
+});

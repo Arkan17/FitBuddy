@@ -964,5 +964,591 @@
    }
   ],
   "sort": 40
+ },
+ {
+  "key": "veg_thali",
+  "name": "Veg thali (restaurant)",
+  "category": "outside",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": true,
+  "cost_tier": 3,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "plate",
+    "label": "1 full thali",
+    "kcal": 850,
+    "proteinG": 22
+   }
+  ],
+  "sort": 41
+ },
+ {
+  "key": "masala_dosa",
+  "name": "Masala dosa + sambar",
+  "category": "outside",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "lunch",
+   "dinner"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "plate",
+    "label": "1 dosa with sambar & chutney",
+    "kcal": 420,
+    "proteinG": 10
+   }
+  ],
+  "sort": 42
+ },
+ {
+  "key": "idli_sambar",
+  "name": "Idli sambar",
+  "category": "outside",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "lunch",
+   "dinner"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "plate",
+    "label": "2 idli with sambar",
+    "kcal": 250,
+    "proteinG": 8
+   }
+  ],
+  "sort": 43
+ },
+ {
+  "key": "veg_biryani",
+  "name": "Veg biryani",
+  "category": "outside",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "plate",
+    "label": "1 plate (≈300 g)",
+    "kcal": 550,
+    "proteinG": 12
+   }
+  ],
+  "sort": 44
+ },
+ {
+  "key": "chicken_biryani",
+  "name": "Chicken biryani",
+  "category": "outside",
+  "role": "base",
+  "tags": [
+   "meat"
+  ],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": true,
+  "cost_tier": 3,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "plate",
+    "label": "1 plate (≈350 g)",
+    "kcal": 700,
+    "proteinG": 32
+   }
+  ],
+  "sort": 45
+ },
+ {
+  "key": "chole_bhature",
+  "name": "Chole bhature",
+  "category": "outside",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "lunch",
+   "dinner"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "plate",
+    "label": "1 plate (2 bhature)",
+    "kcal": 700,
+    "proteinG": 18
+   }
+  ],
+  "sort": 46
+ },
+ {
+  "key": "pav_bhaji",
+  "name": "Pav bhaji",
+  "category": "outside",
+  "role": "base",
+  "tags": [
+   "dairy"
+  ],
+  "meal_slots": [
+   "breakfast",
+   "lunch",
+   "dinner",
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "plate",
+    "label": "1 plate (2 pav)",
+    "kcal": 550,
+    "proteinG": 12
+   }
+  ],
+  "sort": 47
+ },
+ {
+  "key": "samosa",
+  "name": "Samosa",
+  "category": "outside",
+  "role": "extra",
+  "tags": [],
+  "meal_slots": [
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 1,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "piece",
+    "label": "1 samosa",
+    "kcal": 250,
+    "proteinG": 4
+   }
+  ],
+  "sort": 48
+ },
+ {
+  "key": "vada_pav",
+  "name": "Vada pav",
+  "category": "outside",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 1,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "piece",
+    "label": "1 vada pav",
+    "kcal": 300,
+    "proteinG": 6
+   }
+  ],
+  "sort": 49
+ },
+ {
+  "key": "pani_puri",
+  "name": "Pani puri / golgappa",
+  "category": "outside",
+  "role": "extra",
+  "tags": [],
+  "meal_slots": [
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 1,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "plate",
+    "label": "6 puris",
+    "kcal": 200,
+    "proteinG": 4
+   }
+  ],
+  "sort": 50
+ },
+ {
+  "key": "veg_momos",
+  "name": "Veg momos (steamed)",
+  "category": "outside",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "snack",
+   "dinner"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "plate",
+    "label": "6 pieces",
+    "kcal": 300,
+    "proteinG": 9
+   }
+  ],
+  "sort": 51
+ },
+ {
+  "key": "chicken_momos",
+  "name": "Chicken momos (steamed)",
+  "category": "outside",
+  "role": "protein",
+  "tags": [
+   "meat"
+  ],
+  "meal_slots": [
+   "snack",
+   "dinner"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "plate",
+    "label": "6 pieces",
+    "kcal": 330,
+    "proteinG": 18
+   }
+  ],
+  "sort": 52
+ },
+ {
+  "key": "paneer_tikka",
+  "name": "Paneer tikka",
+  "category": "outside",
+  "role": "protein",
+  "tags": [
+   "dairy"
+  ],
+  "meal_slots": [
+   "snack",
+   "dinner"
+  ],
+  "quick": true,
+  "cost_tier": 3,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "plate",
+    "label": "6 pieces",
+    "kcal": 350,
+    "proteinG": 22
+   }
+  ],
+  "sort": 53
+ },
+ {
+  "key": "veg_sandwich",
+  "name": "Grilled veg sandwich",
+  "category": "outside",
+  "role": "base",
+  "tags": [
+   "dairy"
+  ],
+  "meal_slots": [
+   "breakfast",
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "piece",
+    "label": "1 sandwich",
+    "kcal": 300,
+    "proteinG": 8
+   }
+  ],
+  "sort": 54
+ },
+ {
+  "key": "maggi",
+  "name": "Instant noodles / Maggi",
+  "category": "outside",
+  "role": "base",
+  "tags": [],
+  "meal_slots": [
+   "breakfast",
+   "snack",
+   "dinner"
+  ],
+  "quick": true,
+  "cost_tier": 1,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "plate",
+    "label": "1 packet, cooked",
+    "kcal": 350,
+    "proteinG": 8
+   }
+  ],
+  "sort": 55
+ },
+ {
+  "key": "egg_roll",
+  "name": "Egg roll / kathi roll",
+  "category": "outside",
+  "role": "base",
+  "tags": [
+   "egg"
+  ],
+  "meal_slots": [
+   "snack",
+   "dinner"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "piece",
+    "label": "1 roll",
+    "kcal": 400,
+    "proteinG": 14
+   }
+  ],
+  "sort": 56
+ },
+ {
+  "key": "pizza",
+  "name": "Pizza (veg)",
+  "category": "outside",
+  "role": "base",
+  "tags": [
+   "dairy"
+  ],
+  "meal_slots": [
+   "lunch",
+   "dinner",
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 3,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "slice",
+    "label": "2 medium slices",
+    "kcal": 450,
+    "proteinG": 16
+   }
+  ],
+  "sort": 57
+ },
+ {
+  "key": "veg_burger",
+  "name": "Veg burger",
+  "category": "outside",
+  "role": "base",
+  "tags": [
+   "dairy"
+  ],
+  "meal_slots": [
+   "lunch",
+   "dinner",
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "piece",
+    "label": "1 burger",
+    "kcal": 400,
+    "proteinG": 10
+   }
+  ],
+  "sort": 58
+ },
+ {
+  "key": "butter_naan",
+  "name": "Butter naan",
+  "category": "outside",
+  "role": "base",
+  "tags": [
+   "dairy"
+  ],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "piece",
+    "label": "1 naan",
+    "kcal": 300,
+    "proteinG": 8
+   }
+  ],
+  "sort": 59
+ },
+ {
+  "key": "dal_makhani",
+  "name": "Dal makhani (restaurant)",
+  "category": "outside",
+  "role": "protein",
+  "tags": [
+   "dairy"
+  ],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "bowl",
+    "label": "1 bowl (≈200 g)",
+    "kcal": 350,
+    "proteinG": 12
+   }
+  ],
+  "sort": 60
+ },
+ {
+  "key": "paneer_butter_masala",
+  "name": "Paneer butter masala",
+  "category": "outside",
+  "role": "protein",
+  "tags": [
+   "dairy"
+  ],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": true,
+  "cost_tier": 3,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "bowl",
+    "label": "1 bowl (≈200 g)",
+    "kcal": 450,
+    "proteinG": 16
+   }
+  ],
+  "sort": 61
+ },
+ {
+  "key": "butter_chicken",
+  "name": "Butter chicken",
+  "category": "outside",
+  "role": "protein",
+  "tags": [
+   "meat",
+   "dairy"
+  ],
+  "meal_slots": [
+   "lunch",
+   "dinner"
+  ],
+  "quick": true,
+  "cost_tier": 3,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "bowl",
+    "label": "1 bowl (≈200 g)",
+    "kcal": 450,
+    "proteinG": 28
+   }
+  ],
+  "sort": 62
+ },
+ {
+  "key": "cold_coffee",
+  "name": "Cold coffee",
+  "category": "outside",
+  "role": "extra",
+  "tags": [
+   "dairy"
+  ],
+  "meal_slots": [
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "glass",
+    "label": "1 glass (≈300 ml)",
+    "kcal": 250,
+    "proteinG": 7
+   }
+  ],
+  "sort": 63
+ },
+ {
+  "key": "sweet_lassi",
+  "name": "Sweet lassi",
+  "category": "outside",
+  "role": "extra",
+  "tags": [
+   "dairy"
+  ],
+  "meal_slots": [
+   "lunch",
+   "snack"
+  ],
+  "quick": true,
+  "cost_tier": 2,
+  "variability": 0.35,
+  "units": [
+   {
+    "key": "glass",
+    "label": "1 glass (≈300 ml)",
+    "kcal": 260,
+    "proteinG": 8
+   }
+  ],
+  "sort": 64
  }
 ]

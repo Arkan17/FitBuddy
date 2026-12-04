@@ -177,7 +177,7 @@ export function MealNowCard({
             onPress={eatAll}
             style={({ pressed }) => [
               styles.primary,
-              { backgroundColor: c.accent, opacity: pressed ? 0.9 : 1 },
+              { backgroundColor: c.heroAccent, opacity: pressed ? 0.9 : 1 },
             ]}
           >
             <Ionicons name="checkmark-circle" size={20} color={c.hero} />
@@ -222,11 +222,11 @@ function Header({
 }) {
   return (
     <View style={styles.header}>
-      <AppText variant="overline" color="accent" style={styles.flex}>
+      <AppText variant="overline" color="heroAccent" style={styles.flex}>
         {overline}
       </AppText>
       <View style={styles.moodIcon}>
-        <Ionicons name={icon} size={20} color={c.accent} />
+        <Ionicons name={icon} size={20} color={c.heroAccent} />
       </View>
     </View>
   );
@@ -267,7 +267,7 @@ function PlateRow({
           <Ionicons
             name={eaten ? 'checkmark-circle' : 'ellipse-outline'}
             size={24}
-            color={eaten ? c.accent : c.onHeroMuted}
+            color={eaten ? c.heroAccent : c.onHeroMuted}
           />
         </Pressable>
       ) : (
@@ -280,7 +280,7 @@ function PlateRow({
               : 'restaurant-outline'
           }
           size={20}
-          color={eaten ? c.accent : c.onHeroMuted}
+          color={eaten ? c.heroAccent : c.onHeroMuted}
         />
       )}
       <View style={styles.flex}>
@@ -414,6 +414,89 @@ export function MissedLogAlert({
             onPress={() => onLog(s)}
           />
         ))}
+      </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// First-day catch-up
+// ---------------------------------------------------------------------------
+
+/**
+ * For someone who just joined: meals that passed before they started aren't "missed". Greets them,
+ * points at the meal that's next, and offers (never demands) to log what they already ate.
+ */
+export function WelcomeMealsCard({
+  name,
+  now,
+  moment,
+  slots,
+  slotLabels,
+  onLog,
+  onDismiss,
+}: {
+  name?: string;
+  now: number;
+  moment: MealMoment;
+  slots: MealSlot[];
+  slotLabels?: SlotLabels;
+  onLog: (slot: MealSlot) => void;
+  onDismiss: () => void;
+}) {
+  const c = useColors();
+  const names = slots.map(s => slotName(s, slotLabels).toLowerCase());
+  const list =
+    names.length > 1
+      ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+      : names[0];
+  const upNext =
+    moment.kind === 'done'
+      ? 'The kitchen’s closed for today. Tomorrow your plan starts fresh from breakfast.'
+      : moment.kind === 'now'
+      ? `It’s ${slotName(
+          moment.window.slot,
+          slotLabels,
+        ).toLowerCase()} time at ${formatMinutes(
+          now,
+        )}. Your plate is ready below.`
+      : `${slotName(
+          moment.window.slot,
+          slotLabels,
+        )} is coming up at ${formatMinutes(
+          moment.window.start,
+        )}. Your plate is ready below.`;
+
+  return (
+    <View style={[styles.welcome, { backgroundColor: c.primarySoft }]}>
+      <View style={styles.alertHead}>
+        <Ionicons name="hand-right-outline" size={24} color={c.primary} />
+        <View style={[styles.flex, styles.gapXs]}>
+          <AppText variant="heading">Hey {name || 'there'} 👋</AppText>
+          <AppText variant="small">{upNext}</AppText>
+          <AppText variant="small" color="textMuted">
+            Your {list} time already passed today. Had something? Tell us what
+            you ate so today’s numbers are right. If not, no worries.
+          </AppText>
+        </View>
+      </View>
+      <View style={styles.alertActions}>
+        {slots.map(s => (
+          <Button
+            key={s}
+            label={`What I ate for ${slotName(s, slotLabels).toLowerCase()}`}
+            compact
+            variant="secondary"
+            icon="create-outline"
+            onPress={() => onLog(s)}
+          />
+        ))}
+        <Button
+          label="Skip for today"
+          compact
+          variant="ghost"
+          onPress={onDismiss}
+        />
       </View>
     </View>
   );
@@ -583,6 +666,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   alertGlow: { borderRadius: radius.lg, borderWidth: 3 },
+  welcome: { borderRadius: radius.lg, padding: space.lg, gap: space.md },
   alertHead: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
   alertActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

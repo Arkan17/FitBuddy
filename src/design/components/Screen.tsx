@@ -1,10 +1,23 @@
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { createContext, useMemo, useRef, type ReactNode } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColors } from '../theme';
 import { space } from '../tokens';
 import { AppText } from './AppText';
+
+/** Lets content inside a scrolling screen bring itself into view (used by the first-run guide). */
+export interface ScreenScroll {
+  scrollTo: (y: number) => void;
+  offset: () => number;
+}
+export const ScreenScrollContext = createContext<ScreenScroll | null>(null);
 
 /** Max content width so layouts stay comfortable on tablets and the web. */
 export const CONTENT_MAX_WIDTH = 560;
@@ -17,26 +30,65 @@ interface ScreenProps {
   edgeTop?: boolean;
 }
 
-export function Screen({ children, footer, scroll = true, edgeTop = true }: ScreenProps) {
+export function Screen({
+  children,
+  footer,
+  scroll = true,
+  edgeTop = true,
+}: ScreenProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const content = <View style={styles.inner}>{children}</View>;
+  const scrollRef = useRef<ScrollView>(null);
+  const offset = useRef(0);
+  const scrollApi = useMemo<ScreenScroll>(
+    () => ({
+      scrollTo: y => scrollRef.current?.scrollTo({ y, animated: true }),
+      offset: () => offset.current,
+    }),
+    [],
+  );
+  const content = (
+    <ScreenScrollContext.Provider value={scroll ? scrollApi : null}>
+      <View style={styles.inner}>{children}</View>
+    </ScreenScrollContext.Provider>
+  );
 
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={[styles.root, { backgroundColor: c.background, paddingTop: edgeTop ? insets.top : 0 }]}>
+      style={[
+        styles.root,
+        { backgroundColor: c.background },
+        edgeTop && { paddingTop: insets.top },
+      ]}
+    >
       {scroll ? (
         <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: footer ? space.xl : insets.bottom + space.xxl }]}
-          keyboardShouldPersistTaps="handled">
+          ref={scrollRef}
+          onScroll={e => (offset.current = e.nativeEvent.contentOffset.y)}
+          scrollEventThrottle={32}
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingBottom: footer ? space.xl : insets.bottom + space.xxl },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
           {content}
         </ScrollView>
       ) : (
         <View style={[styles.scroll, styles.fill]}>{content}</View>
       )}
       {footer ? (
-        <View style={[styles.footer, { paddingBottom: insets.bottom + space.md, borderTopColor: c.border, backgroundColor: c.background }]}>
+        <View
+          style={[
+            styles.footer,
+            {
+              paddingBottom: insets.bottom + space.md,
+              borderTopColor: c.border,
+              backgroundColor: c.background,
+            },
+          ]}
+        >
           <View style={styles.inner}>{footer}</View>
         </View>
       ) : null}
@@ -44,7 +96,13 @@ export function Screen({ children, footer, scroll = true, edgeTop = true }: Scre
   );
 }
 
-export function SectionHeader({ title, caption }: { title: string; caption?: string }) {
+export function SectionHeader({
+  title,
+  caption,
+}: {
+  title: string;
+  caption?: string;
+}) {
   return (
     <View style={styles.section}>
       <AppText variant="heading" accessibilityRole="header">
@@ -62,8 +120,21 @@ export function SectionHeader({ title, caption }: { title: string; caption?: str
 const styles = StyleSheet.create({
   root: { flex: 1 },
   fill: { flex: 1 },
-  scroll: { paddingHorizontal: space.lg, paddingTop: space.lg, alignItems: 'center' },
-  inner: { width: '100%', maxWidth: CONTENT_MAX_WIDTH, gap: space.lg, alignSelf: 'center' },
-  footer: { paddingHorizontal: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth },
+  scroll: {
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg,
+    alignItems: 'center',
+  },
+  inner: {
+    width: '100%',
+    maxWidth: CONTENT_MAX_WIDTH,
+    gap: space.lg,
+    alignSelf: 'center',
+  },
+  footer: {
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
   section: { gap: space.xxs, marginTop: space.sm },
 });

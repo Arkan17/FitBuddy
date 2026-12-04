@@ -35,7 +35,7 @@ export function ExerciseImage({ exercise, animate = false, style }: Props) {
               source={{ uri }}
               resizeMode="contain"
               onError={() => setFailed(true)}
-              style={[StyleSheet.absoluteFill, { opacity: i === frame ? 1 : 0 }]}
+              style={[StyleSheet.absoluteFill, i !== frame && styles.hidden]}
               accessibilityLabel={`${exercise.name}, ${i === 0 ? 'start' : 'end'} position`}
             />
           ))}
@@ -48,5 +48,6 @@ export function ExerciseImage({ exercise, animate = false, style }: Props) {
 }
 
 const styles = StyleSheet.create({
+  hidden: { opacity: 0 },
   box: { borderRadius: radius.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', aspectRatio: 4 / 3 },
 });

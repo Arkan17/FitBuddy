@@ -6,8 +6,13 @@ import { currentUserId, isBackendConfigured, supabase } from './supabase';
 
 /**
  * Local-first sync: the device is the source of truth for the UI, and every change is
- * queued here and pushed to Supabase when online. Failed pushes stay queued and retry
- * on the next change or app start.
+ * queued here and pushed to Supabase when online.
+ *
+ * - A change the server can never accept (bad data, a constraint, a missing column) is moved
+ *   to `failed` so it doesn't hold up everything queued behind it.
+ * - Anything else (offline, timeouts, auth refresh) stays queued and retries with backoff.
+ * - Every row carries `updated_at` from the moment of the change; the server keeps whichever
+ *   copy is newest (see the keep_newest trigger), so an old device can't overwrite new data.
  */
 
 /** Every table that holds one user's own rows. */
@@ -22,34 +27,90 @@ export const SYNC_TABLES = [
   'weekly_checkins',
   'exercise_logs',
   'family_members',
+  'body_measurements',
+  'custom_foods',
 ] as const;
 
 export type SyncTable = (typeof SYNC_TABLES)[number];
+
+/** Tables whose rows are a plain "this exists" marker, with no updated_at column. */
+const UNVERSIONED: ReadonlySet<SyncTable> = new Set(['habit_checks']);
 
 export type SyncOp =
   | { kind: 'upsert'; table: SyncTable; key: string; row: Record<string, unknown>; onConflict: string }
   | { kind: 'delete'; table: SyncTable; key: string; match: Record<string, string | number> };
 
+export interface FailedOp {
+  op: SyncOp;
+  error: string;
+  failedAt: string;
+}
+
 interface OutboxState {
   ops: SyncOp[];
+  failed: FailedOp[];
   flushing: boolean;
   lastError: string | null;
+  /** Consecutive temporary failures; drives the retry delay. */
+  retries: number;
 }
 
 const useOutbox = create<OutboxState>()(
-  persist((): OutboxState => ({ ops: [], flushing: false, lastError: null }), {
+  persist((): OutboxState => ({ ops: [], failed: [], flushing: false, lastError: null, retries: 0 }), {
     name: 'fitsaathi/outbox',
-    version: 1,
+    version: 2,
     storage: createJSONStorage(() => AsyncStorage),
-    partialize: ({ ops }) => ({ ops }),
+    partialize: ({ ops, failed }) => ({ ops, failed }),
+    migrate: (persisted) => ({ failed: [], ...(persisted as Partial<OutboxState>) }) as unknown as OutboxState,
   }),
 );
 
-/** Queues a change. A newer op for the same row replaces an older unsent one. */
+const sameRow = (a: SyncOp, b: SyncOp) => a.table === b.table && a.key === b.key;
+
+/** Queues a change. A newer op for the same row replaces an older unsent (or failed) one. */
 export function enqueue(op: SyncOp) {
-  useOutbox.setState((s) => ({ ops: [...s.ops.filter((o) => !(o.table === op.table && o.key === op.key)), op] }));
+  const stamped: SyncOp =
+    op.kind === 'upsert' && !UNVERSIONED.has(op.table) && op.row.updated_at === undefined
+      ? { ...op, row: { ...op.row, updated_at: new Date().toISOString() } }
+      : op;
+  useOutbox.setState((s) => ({
+    ops: [...s.ops.filter((o) => !sameRow(o, stamped)), stamped],
+    failed: s.failed.filter((f) => !sameRow(f.op, stamped)),
+  }));
   flush().catch(() => {});
 }
+
+interface SyncError {
+  code?: string;
+  message?: string;
+  status?: number;
+}
+
+/**
+ * True when sending the same request again can never work: invalid data (Postgres class 22),
+ * a broken constraint (23), a missing table/column or a denied row (42), or PostgREST rejecting
+ * the request shape (PGRST1xx/2xx). Network failures, timeouts and expired sessions are temporary.
+ */
+export function isPermanentError(e: unknown): boolean {
+  const { code = '' } = (e ?? {}) as SyncError;
+  return /^(22|23|42)[0-9A-Z]{3}$/.test(code) || /^PGRST[12]\d\d$/.test(code);
+}
+
+/** 5 s, 10 s, 20 s … capped at 5 minutes. */
+export const retryDelayMs = (retries: number) => Math.min(5000 * 2 ** Math.max(0, retries - 1), 5 * 60 * 1000);
+
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+function scheduleRetry() {
+  if (retryTimer) clearTimeout(retryTimer);
+  const delay = retryDelayMs(useOutbox.getState().retries);
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    flush().catch(() => {});
+  }, delay);
+}
+
+const describe = (e: unknown) => (e instanceof Error ? e.message : ((e as SyncError)?.message ?? String(e)));
 
 export async function flush(): Promise<void> {
   if (!isBackendConfigured || useOutbox.getState().flushing) return;
@@ -64,24 +125,47 @@ export async function flush(): Promise<void> {
         op.kind === 'upsert'
           ? await supabase.from(op.table).upsert({ ...op.row, user_id: userId }, { onConflict: op.onConflict })
           : await supabase.from(op.table).delete().match(op.match);
-      if (error) throw error;
-      useOutbox.setState((s) => ({ ops: s.ops.filter((o) => o !== op) }));
+      if (error && !isPermanentError(error)) throw error;
+      const sent = op;
+      useOutbox.setState((s) => ({
+        ops: s.ops.filter((o) => o !== sent),
+        failed: error ? [...s.failed, { op: sent, error: describe(error), failedAt: new Date().toISOString() }] : s.failed,
+      }));
     }
-    useOutbox.setState({ lastError: null });
+    useOutbox.setState({ lastError: null, retries: 0 });
   } catch (e) {
-    useOutbox.setState({ lastError: e instanceof Error ? e.message : String(e) });
+    useOutbox.setState((s) => ({ lastError: describe(e), retries: s.retries + 1 }));
+    scheduleRetry();
   } finally {
     useOutbox.setState({ flushing: false });
   }
 }
 
+/** Puts changes the server refused back in the queue, e.g. after a fix on the server. */
+export function retryFailed() {
+  useOutbox.setState((s) => ({ ops: [...s.ops, ...s.failed.map((f) => f.op)], failed: [] }));
+  flush().catch(() => {});
+}
+
+/** Drops changes the server refused. They stay on this phone; only the backup copy is skipped. */
+export function discardFailed() {
+  useOutbox.setState({ failed: [] });
+}
+
 export function clearOutbox() {
-  useOutbox.setState({ ops: [], lastError: null });
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
+  useOutbox.setState({ ops: [], failed: [], lastError: null, retries: 0 });
 }
 
 export const usePendingSyncCount = () => useOutbox((s) => s.ops.length);
+export const useFailedSync = () => useOutbox((s) => s.failed);
+export const useSyncError = () => useOutbox((s) => s.lastError);
 
 export const pendingSyncCount = () => useOutbox.getState().ops.length;
+
+/** For tests. */
+export const outboxStore = useOutbox;
 
 /** RFC 4122 v4 id. Collision resistance is all we need here, not secrecy. */
 export function newId(): string {

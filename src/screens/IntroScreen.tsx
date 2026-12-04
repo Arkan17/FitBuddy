@@ -1,9 +1,27 @@
-import { Ionicons, type IoniconsIconName } from '@react-native-vector-icons/ionicons/static';
+import {
+  Ionicons,
+  type IoniconsIconName,
+} from '@react-native-vector-icons/ionicons/static';
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, fonts, radius, space, useColors, useReduceMotion } from '@/design';
+import {
+  AppLogo,
+  AppText,
+  fonts,
+  radius,
+  space,
+  useColors,
+  useReduceMotion,
+} from '@/design';
 import { useAppStore } from '@/store/app-store';
 
 interface Feature {
@@ -52,28 +70,65 @@ export function IntroScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
-  const markIntroSeen = useAppStore((s) => s.markIntroSeen);
-  const loadDemo = useAppStore((s) => s.loadDemo);
+  const markIntroSeen = useAppStore(s => s.markIntroSeen);
+  const loadDemo = useAppStore(s => s.loadDemo);
 
   // Tiles fade and rise in one after another.
-  const appear = useRef(FEATURES.map(() => new Animated.Value(reduceMotion ? 1 : 0))).current;
+  const appear = useRef(
+    FEATURES.map(() => new Animated.Value(reduceMotion ? 1 : 0)),
+  ).current;
   useEffect(() => {
     if (reduceMotion) return;
     Animated.stagger(
       110,
-      appear.map((v) => Animated.timing(v, { toValue: 1, duration: 420, delay: 150, easing: Easing.out(Easing.cubic), useNativeDriver: true })),
+      appear.map(v =>
+        Animated.timing(v, {
+          toValue: 1,
+          duration: 420,
+          delay: 150,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ),
     ).start();
   }, [appear, reduceMotion]);
 
   const tile = (f: Feature, i: number, tone: TileTone) => {
-    const bg = tone === 'accent' ? c.accent : tone === 'primary' ? c.primary : c.surface;
+    const bg =
+      tone === 'accent'
+        ? c.heroAccent
+        : tone === 'primary'
+        ? c.onHeroMuted
+        : c.surface;
     const fg = tone === 'surface' ? c.text : c.hero;
     const muted = tone === 'surface' ? c.textMuted : c.hero;
-    const rise = appear[i].interpolate({ inputRange: [0, 1], outputRange: [16, 0] });
+    const rise = appear[i].interpolate({
+      inputRange: [0, 1],
+      outputRange: [16, 0],
+    });
     return (
-      <Animated.View key={f.key} style={[styles.tile, { backgroundColor: bg, opacity: appear[i], transform: [{ translateY: rise }] }]}>
-        <View style={[styles.tileIcon, { backgroundColor: tone === 'surface' ? c.accentSoft : c.onHero }]}>
-          <Ionicons name={f.icon} size={20} color={tone === 'surface' ? c.accent : bg} />
+      <Animated.View
+        key={f.key}
+        style={[
+          styles.tile,
+          {
+            backgroundColor: bg,
+            opacity: appear[i],
+            transform: [{ translateY: rise }],
+          },
+        ]}
+      >
+        <View
+          style={[
+            styles.tileIcon,
+            { backgroundColor: tone === 'surface' ? c.accentSoft : c.onHero },
+          ]}
+        >
+          <Ionicons
+            name={f.icon}
+            size={20}
+            color={tone === 'surface' ? c.accent : c.hero}
+          />
         </View>
         <AppText variant="overline" style={{ color: muted }} numberOfLines={1}>
           {f.overline}
@@ -89,10 +144,22 @@ export function IntroScreen() {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: c.hero, paddingTop: insets.top, paddingBottom: insets.bottom + space.lg }]}>
+    <View
+      style={[
+        styles.root,
+        {
+          backgroundColor: c.hero,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom + space.lg,
+        },
+      ]}
+    >
       <View style={[styles.glow, { backgroundColor: c.primary }]} />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         <AppText variant="overline" color="onHeroMuted">
           FitBuddy
         </AppText>
@@ -123,19 +190,32 @@ export function IntroScreen() {
           accessibilityRole="button"
           accessibilityLabel="Get started"
           onPress={markIntroSeen}
-          style={({ pressed }) => [styles.cta, { backgroundColor: c.accent, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
+          style={({ pressed }) => [
+            styles.cta,
+            {
+              backgroundColor: c.heroAccent,
+              transform: [{ scale: pressed ? 0.97 : 1 }],
+            },
+          ]}
+        >
           <AppText variant="bodyStrong" style={{ color: c.hero }}>
             Get started
           </AppText>
           <Ionicons name="arrow-forward" size={18} color={c.hero} />
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={loadDemo} hitSlop={8} style={styles.demo}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={loadDemo}
+          hitSlop={8}
+          style={styles.demo}
+        >
           <AppText variant="small" color="onHero">
             Explore with a sample profile first
           </AppText>
         </Pressable>
         <AppText variant="caption" color="onHeroMuted" align="center">
-          General fitness guidance, not medical advice. Results vary from person to person.
+          General fitness guidance, not medical advice. Results vary from person
+          to person.
         </AppText>
       </View>
     </View>
@@ -146,7 +226,7 @@ const MARK = 104;
 const ORBIT = 42;
 const ORBIT_ICONS: IoniconsIconName[] = ['restaurant', 'flame', 'trophy'];
 
-/** The app mark: a barbell with three small icons slowly orbiting it. */
+/** The app logo with three small icons slowly orbiting it. */
 function Mark() {
   const c = useColors();
   const reduceMotion = useReduceMotion();
@@ -154,13 +234,26 @@ function Mark() {
 
   useEffect(() => {
     if (reduceMotion) return;
-    const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 16000, easing: Easing.linear, useNativeDriver: true }));
+    const loop = Animated.loop(
+      Animated.timing(spin, {
+        toValue: 1,
+        duration: 16000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
     loop.start();
     return () => loop.stop();
   }, [spin, reduceMotion]);
 
-  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-  const counter = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-360deg'] });
+  const rotate = spin.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
+  const counter = spin.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '-360deg'],
+  });
 
   return (
     <View style={styles.mark} accessible={false}>
@@ -179,14 +272,15 @@ function Mark() {
                   top: MARK / 2 + Math.sin(angle) * ORBIT - 14,
                   transform: [{ rotate: counter }],
                 },
-              ]}>
+              ]}
+            >
               <Ionicons name={icon} size={14} color={c.primary} />
             </Animated.View>
           );
         })}
       </Animated.View>
-      <View style={[styles.core, { backgroundColor: c.accent }]}>
-        <Ionicons name="barbell" size={28} color={c.hero} />
+      <View style={styles.core}>
+        <AppLogo size={56} />
       </View>
     </View>
   );
@@ -195,19 +289,76 @@ function Mark() {
 const styles = StyleSheet.create({
   root: { flex: 1, overflow: 'hidden' },
   flex: { flex: 1, gap: space.xs },
-  glow: { position: 'absolute', width: 420, height: 420, borderRadius: 210, top: -180, right: -140, opacity: 0.22 },
-  content: { paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.lg, gap: space.md },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.sm },
+  glow: {
+    position: 'absolute',
+    width: 420,
+    height: 420,
+    borderRadius: 210,
+    top: -180,
+    right: -140,
+    opacity: 0.22,
+  },
+  content: {
+    paddingHorizontal: space.xl,
+    paddingTop: space.lg,
+    paddingBottom: space.lg,
+    gap: space.md,
+  },
+  heroRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    marginBottom: space.sm,
+  },
   headline: { fontFamily: fonts.displayBold },
   row: { flexDirection: 'row', gap: space.md },
-  tile: { flex: 1, minHeight: 168, padding: space.lg, gap: space.xs, borderRadius: radius.lg },
-  tileIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: space.xs },
+  tile: {
+    flex: 1,
+    minHeight: 168,
+    padding: space.lg,
+    gap: space.xs,
+    borderRadius: radius.lg,
+  },
+  tileIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: space.xs,
+  },
   tileBody: { marginTop: 'auto' },
-  mark: { width: MARK, height: MARK, alignItems: 'center', justifyContent: 'center' },
-  halo: { position: 'absolute', width: ORBIT * 2, height: ORBIT * 2, borderRadius: ORBIT, borderWidth: 1, borderStyle: 'dashed', opacity: 0.5 },
+  mark: {
+    width: MARK,
+    height: MARK,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  halo: {
+    position: 'absolute',
+    width: ORBIT * 2,
+    height: ORBIT * 2,
+    borderRadius: ORBIT,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    opacity: 0.5,
+  },
   orbit: { position: 'absolute', width: MARK, height: MARK },
-  satellite: { position: 'absolute', width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  core: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  satellite: {
+    position: 'absolute',
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  core: {
+    width: 56,
+    height: 56,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   bottom: { paddingHorizontal: space.xl, gap: space.md, alignItems: 'center' },
   cta: {
     alignSelf: 'stretch',

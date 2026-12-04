@@ -1,0 +1,73 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { useCatalogStore } from '@/catalog/catalog-store';
+import { testCatalog } from '@/catalog/__fixtures__/catalog';
+import { BuddiesScreen } from '@/screens/BuddiesScreen';
+import { HabitsScreen } from '@/screens/HabitsScreen';
+import { SettingsScreen } from '@/screens/SettingsScreen';
+import { useAppStore } from '@/store/app-store';
+
+jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest'));
+jest.mock('@/services/supabase', () => ({ isBackendConfigured: false, supabase: {}, currentUserId: jest.fn() }));
+jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: jest.fn() }) }));
+jest.mock('@dr.pogodin/react-native-fs', () => ({ DocumentDirectoryPath: '/docs', exists: jest.fn(), mkdir: jest.fn(), moveFile: jest.fn(), readDir: jest.fn(), unlink: jest.fn() }));
+jest.mock('@/services/social-login', () => ({ forgetGoogleAccount: jest.fn(), appleAvailable: false, googleAvailable: false }));
+jest.mock('react-native-image-picker', () => ({ launchCamera: jest.fn(), launchImageLibrary: jest.fn() }));
+jest.mock('react-native-notify-kit', () => ({
+  __esModule: true,
+  default: { getNotificationSettings: jest.fn(async () => ({ authorizationStatus: 1, android: { alarm: 1 } })), requestPermission: jest.fn() },
+  AlarmType: {},
+  AndroidCategory: {},
+  AndroidImportance: {},
+  AndroidNotificationSetting: { ENABLED: 1 },
+  AndroidVisibility: {},
+  EventType: {},
+  RepeatFrequency: {},
+  TriggerType: {},
+}));
+
+const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
+const renderWithProviders = (ui: React.ReactElement) => render(<SafeAreaProvider initialMetrics={metrics}>{ui}</SafeAreaProvider>);
+
+beforeEach(async () => {
+  useCatalogStore.setState({ catalog: testCatalog, status: 'ready' });
+  await act(async () => useAppStore.getState().loadDemo());
+});
+
+describe('Habits progress', () => {
+  it('shows the weight range switch, weekly eating chart and body measurements', async () => {
+    await renderWithProviders(<HabitsScreen />);
+    expect(screen.getByText('90 days')).toBeTruthy();
+    expect(screen.getByText('This week’s eating')).toBeTruthy();
+    expect(screen.getByText(/Target met on \d of 7 days/)).toBeTruthy();
+    expect(screen.getByText('Body measurements')).toBeTruthy();
+  });
+
+  it('saves measurements and rejects impossible ones', async () => {
+    await renderWithProviders(<HabitsScreen />);
+    await fireEvent.press(screen.getByText('Measure'));
+    await fireEvent.changeText(screen.getByLabelText('Waist'), '400');
+    await fireEvent.press(screen.getByText('Save'));
+    expect(screen.getByText(/Waist should be between/)).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Waist'), '86.5');
+    await fireEvent.press(screen.getByText('Save'));
+    expect(useAppStore.getState().measurements.at(-1)).toMatchObject({ waistCm: 86.5 });
+  });
+});
+
+describe('Buddies', () => {
+  it('explains that buddies need an account when not logged in', async () => {
+    await renderWithProviders(<BuddiesScreen />);
+    expect(screen.getByText('Buddies need an account')).toBeTruthy();
+  });
+});
+
+describe('Settings reminders', () => {
+  it('turns the water reminder on', async () => {
+    await renderWithProviders(<SettingsScreen />);
+    const water = screen.getByLabelText('Water reminder');
+    await act(async () => fireEvent(water, 'valueChange', true));
+    expect(useAppStore.getState().profile?.reminders.water).toBe(true);
+  });
+});

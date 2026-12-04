@@ -5,7 +5,7 @@ import { calculateTargets } from '@/domain/energy';
 import { renderHabit } from '@/domain/habits';
 import { suggestProteinBoosts } from '@/domain/nutrition';
 import type { Profile } from '@/domain/profile';
-import { assessSafety } from '@/domain/safety';
+import { assessProfileSafety } from '@/domain/safety';
 import { computeStreak, consistencyMessage, lastSevenDays, toISODate } from '@/domain/streaks';
 import { isCheckinDue } from '@/domain/checkin';
 import { mealMoment, mealWindows, overdueMeals } from '@/domain/meal-time';
@@ -40,7 +40,7 @@ export function useToday(profile: Profile, now: number) {
     const fasting = fastingToday
       ? { period: fastingToday, rule: FASTING_RULES[fastingToday.mode], ...fastingDayNumber(fastingToday, today) }
       : null;
-    const safety = assessSafety(profile.safety, profile.age);
+    const safety = assessProfileSafety(profile);
     // Demo users always see the check-in so the feature can be explored.
     const checkinDue = isDemo || isCheckinDue(checkins, profile.createdAt.slice(0, 10), today);
     const proteinGap = targets.protein.low - meals.totals.planned.proteinG.mid;
@@ -54,7 +54,11 @@ export function useToday(profile: Profile, now: number) {
 
     const windows = mealWindows(profile.wakeTime, profile.sleepTime);
     const moment = mealMoment(now, windows, meals.items.map((i) => i.slot));
-    const overdue = overdueMeals(now, windows, meals.items);
+    const missed = overdueMeals(now, windows, meals.items);
+    // On the day they sign up, meals that already passed aren't "missed": ask about them gently instead.
+    const joinedToday = toISODate(new Date(profile.createdAt)) === today;
+    const overdue = joinedToday ? [] : missed;
+    const catchUp = joinedToday ? missed : [];
     const program = profile.program ? programProgress(profile.program, today) : null;
 
     const activeDates = selectActiveDates({ habitChecks, workoutLog, mealPlans });
@@ -63,6 +67,10 @@ export function useToday(profile: Profile, now: number) {
     const week = lastSevenDays(activeDates, today);
     const activeThisWeek = week.filter((d) => d.active).length;
     const habits = catalog.habits.map((h) => renderHabit(h, profile));
+    // Days since the last active day, when today has nothing yet: drives the welcome-back card.
+    const lastBefore = activeDates.filter((d) => d < today).sort().at(-1);
+    const daysAway =
+      lastBefore && !activeDates.includes(today) ? Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${lastBefore}T00:00:00Z`)) / 86_400_000) : 0;
 
     return {
       today,
@@ -81,9 +89,11 @@ export function useToday(profile: Profile, now: number) {
       streakOnHold: overdue.length > 0,
       moment,
       overdue,
+      catchUp,
       program,
       week,
       consistency: consistencyMessage(activeThisWeek, streak.days),
+      daysAway,
     };
   }, [profile, catalog, habitChecks, workoutLog, mealPlans, meals, today, plan, workout, checkins, isDemo, now]);
 }

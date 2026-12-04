@@ -18,7 +18,9 @@ export function Card({ children, tone = 'surface', style, padded = true }: CardP
       style={[
         styles.card,
         padded && styles.padded,
-        { backgroundColor: c[tone], borderColor: tone === 'surface' ? c.border : 'transparent' },
+        tone !== 'surface' && styles.borderless,
+        { backgroundColor: c[tone] },
+        tone === 'surface' && { borderColor: c.border },
         style,
       ]}>
       {children}
@@ -29,4 +31,5 @@ export function Card({ children, tone = 'surface', style, padded = true }: CardP
 const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   padded: { padding: space.lg },
+  borderless: { borderColor: 'transparent' },
 });

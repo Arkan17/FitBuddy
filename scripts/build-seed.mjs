@@ -114,5 +114,16 @@ const fixture = exercises
     imageUrls: e.image_urls, lowImpact: e.low_impact, priority: e.priority,
   }));
 writeFileSync(join(root, 'src/catalog/__fixtures__/exercises.json'), JSON.stringify(fixture));
+
+// Shipped inside the app so a first launch without internet still has a full catalogue.
+const bundled = exercises
+  .filter((e) => e.is_active)
+  .map((e) => ({
+    id: e.id, name: e.name, category: e.category, level: e.level, equipment: e.equipment, force: e.force, mechanic: e.mechanic,
+    primaryMuscles: e.primary_muscles, secondaryMuscles: e.secondary_muscles, instructions: e.instructions,
+    imageUrls: e.image_urls, lowImpact: e.low_impact, priority: e.priority,
+  }));
+writeFileSync(join(root, 'src/catalog/bundled-exercises.json'), JSON.stringify(bundled));
+console.log(`Wrote bundled catalogue: ${bundled.length} exercises`);
 console.log(`Wrote test fixture: ${fixture.length} exercises`);
 console.log(`Wrote supabase/seed.sql: ${foods.length} foods, ${exercises.length} exercises`);

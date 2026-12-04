@@ -10,3 +10,5 @@ export * from './components/Screen';
 export * from './components/Sheet';
 export * from './components/Tile';
 export * from './motion';
+export * from './components/Shimmer';
+export * from './components/AppLogo';

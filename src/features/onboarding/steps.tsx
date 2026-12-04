@@ -284,7 +284,7 @@ export function FoodStep({ draft, update }: StepProps) {
   const { foods: FOODS } = useCatalog();
   const diet = draft.dietType;
   const selected = draft.householdFoods ?? [];
-  const categories = Object.keys(CATEGORY_LABELS) as FoodCategory[];
+  const categories = (Object.keys(CATEGORY_LABELS) as FoodCategory[]).filter((c) => c !== 'outside');
   const staples = FOODS.filter((f) => STAPLES.includes(f.key) && (!diet || isFoodAllowed(f, diet)));
 
   const setDiet = (d: DietType) =>
@@ -355,6 +355,7 @@ export function FoodStep({ draft, update }: StepProps) {
 const REMINDERS: { key: keyof ReminderPrefs; label: string; icon: TileIconName }[] = [
   { key: 'workout', label: 'Workout reminder', icon: 'alarm-outline' },
   { key: 'meals', label: 'Meal logging nudges', icon: 'restaurant-outline' },
+  { key: 'water', label: 'Water every 2 hours', icon: 'water-outline' },
   { key: 'sleep', label: 'Wind-down reminder', icon: 'moon-outline' },
   { key: 'weighIn', label: 'Weekly weigh-in & check-in', icon: 'scale-outline' },
 ];
@@ -385,7 +386,7 @@ export function ScheduleStep({ draft, update }: StepProps) {
               role="checkbox"
               icon={r.icon}
               title={r.label}
-              selected={d.reminders[r.key]}
+              selected={!!d.reminders[r.key]}
               onPress={() => update({ reminders: { ...d.reminders, [r.key]: !d.reminders[r.key] } })}
             />
           ))}

@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText, Banner, Button, ChoiceCard, Sheet, Stepper, space } from '@/design';
 import { FASTING_RULES, fastingSafetyNote, isFastingDay } from '@/domain/fasting';
 import { FASTING_MODES, type FastingMode, type Profile } from '@/domain/profile';
-import { assessSafety } from '@/domain/safety';
+import { assessProfileSafety } from '@/domain/safety';
 import { addDays, toISODate } from '@/domain/streaks';
 import { useAppStore } from '@/store/app-store';
 
@@ -51,7 +51,7 @@ export function FastingSheet({ visible, profile, onClose }: Props) {
     setDays(FASTING_RULES[m].defaultDays);
   };
 
-  const safetyNote = fastingSafetyNote(assessSafety(profile.safety, profile.age), {
+  const safetyNote = fastingSafetyNote(assessProfileSafety(profile), {
     diabetesOrBp: profile.safety.diabetesOrBpMedication,
     pregnant: profile.safety.pregnantOrPostpartum,
   });

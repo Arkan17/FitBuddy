@@ -54,7 +54,7 @@ export const DRAFT_DEFAULTS: ProfileDraft = {
   wakeTime: '06:30',
   sleepTime: '22:30',
   workoutTime: '07:00',
-  reminders: { workout: true, meals: false, sleep: true, weighIn: true },
+  reminders: { workout: true, meals: false, sleep: true, weighIn: true, water: true },
   safety: NO_SAFETY_CONCERNS,
 };
 

@@ -14,6 +14,8 @@ import { Platform } from 'react-native';
 
 import { trainingWeekdays } from '@/domain/workouts';
 
+import { upsertIOSCategory } from './notification-categories';
+
 /**
  * Workout alarm. On Android it behaves like an alarm clock: exact timing, full-screen over the
  * lock screen, and the sound keeps ringing until opened. iOS does not allow third-party alarms,
@@ -41,15 +43,13 @@ async function setup() {
       bypassDnd: false,
     });
   } else {
-    await notifee.setNotificationCategories([
-      {
-        id: CATEGORY_ID,
-        actions: [
-          { id: ACTION_START, title: 'Start workout', foreground: true },
-          { id: ACTION_SNOOZE, title: `Snooze ${SNOOZE_MINUTES} min` },
-        ],
-      },
-    ]);
+    await upsertIOSCategory({
+      id: CATEGORY_ID,
+      actions: [
+        { id: ACTION_START, title: 'Start workout', foreground: true },
+        { id: ACTION_SNOOZE, title: `Snooze ${SNOOZE_MINUTES} min` },
+      ],
+    });
   }
 }
 

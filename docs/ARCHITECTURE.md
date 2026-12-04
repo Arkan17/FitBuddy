@@ -28,7 +28,7 @@ Status: Phase 2 foundation (onboarding + dashboard on mock/local data). Backend 
 ## 3. Directory structure
 
 ```
-fitsaathi-app/
+FitBuddy/
   docs/ARCHITECTURE.md
   supabase/migrations/        SQL schema + RLS (Phase 4, drafted now)
   src/

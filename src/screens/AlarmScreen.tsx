@@ -12,18 +12,24 @@ import { SNOOZE_MINUTES, snoozeAlarm, stopRinging } from '@/services/alarm';
 import { useAppStore } from '@/store/app-store';
 
 /** Id of the alarm notification that opened this screen, so it can be silenced. */
-export const useActiveAlarm = create<{ id: string | null }>(() => ({ id: null }));
+export const useActiveAlarm = create<{ id: string | null }>(() => ({
+  id: null,
+}));
 
 export function AlarmScreen({ navigation }: RootScreenProps<'Alarm'>) {
   const c = useColors();
   const catalog = useCatalog();
-  const profile = useAppStore((s) => s.profile);
-  const workoutLog = useAppStore((s) => s.workoutLog);
-  const alarmId = useActiveAlarm((s) => s.id);
+  const profile = useAppStore(s => s.profile);
+  const workoutLog = useAppStore(s => s.workoutLog);
+  const alarmId = useActiveAlarm(s => s.id);
 
   const session = useMemo(() => {
     if (!profile) return null;
-    return getTodayWorkout(generateWeeklyPlan(profile, catalog), toISODate(new Date()), workoutLog).session;
+    return getTodayWorkout(
+      generateWeeklyPlan(profile, catalog),
+      toISODate(new Date()),
+      workoutLog,
+    ).session;
   }, [profile, catalog, workoutLog]);
 
   const finish = async (then: () => void) => {
@@ -42,7 +48,10 @@ export function AlarmScreen({ navigation }: RootScreenProps<'Alarm'>) {
             icon="play"
             onPress={() =>
               finish(() => {
-                if (session) navigation.replace('WorkoutSession', { sessionId: session.id });
+                if (session)
+                  navigation.replace('WorkoutSession', {
+                    sessionId: session.id,
+                  });
                 else navigation.replace('Tabs', { screen: 'Train' });
               })
             }
@@ -57,9 +66,14 @@ export function AlarmScreen({ navigation }: RootScreenProps<'Alarm'>) {
               })
             }
           />
-          <Button label="Not today" variant="ghost" onPress={() => finish(() => navigation.goBack())} />
+          <Button
+            label="Not today"
+            variant="ghost"
+            onPress={() => finish(() => navigation.goBack())}
+          />
         </View>
-      }>
+      }
+    >
       <View style={[styles.hero, { backgroundColor: c.hero }]}>
         <View style={[styles.icon, { backgroundColor: c.accent }]}>
           <Ionicons name="alarm" size={40} color={c.hero} />
@@ -69,7 +83,8 @@ export function AlarmScreen({ navigation }: RootScreenProps<'Alarm'>) {
         </AppText>
         {session ? (
           <AppText variant="body" color="onHeroMuted" align="center">
-            {session.title} · about {session.estMinutes} minutes · {session.exercises.length} exercises
+            {session.title} · about {session.estMinutes} minutes ·{' '}
+            {session.exercises.length} exercises
           </AppText>
         ) : null}
         <AppText variant="small" color="onHeroMuted" align="center">
@@ -81,7 +96,21 @@ export function AlarmScreen({ navigation }: RootScreenProps<'Alarm'>) {
 }
 
 const styles = StyleSheet.create({
-  hero: { minHeight: 420, borderRadius: radius.xl, padding: space.xl, gap: space.md, alignItems: 'center', justifyContent: 'center' },
-  icon: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', marginBottom: space.md },
+  hero: {
+    minHeight: 420,
+    borderRadius: radius.xl,
+    padding: space.xl,
+    gap: space.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  icon: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: space.md,
+  },
   actions: { gap: space.sm },
 });

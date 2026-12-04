@@ -3,6 +3,7 @@ import { create } from 'zustand';
 
 import { enqueueAllUserData, useAppStore, type UserData } from '@/store/app-store';
 
+import { deleteAllProgressPhotos } from './progress-photos';
 import { fetchUserData } from './pull';
 import { currentUserId, isBackendConfigured, supabase } from './supabase';
 import { SYNC_TABLES, clearOutbox, flush, pendingSyncCount } from './sync';
@@ -103,13 +104,19 @@ export async function syncDown(): Promise<void> {
   }
 }
 
+/** Clears this device's plan and history, including progress photos (which only ever live here). */
+function wipeDevice() {
+  useAppStore.getState().resetAll();
+  deleteAllProgressPhotos().catch(() => {});
+}
+
 /** Logs out of an email account. Refuses while changes are unsent, since they would be lost. */
 export async function signOut(): Promise<void> {
   await flush();
   if (pendingSyncCount() > 0) throw new Error('Some changes haven’t been saved to your account yet. Connect to the internet and try again.');
   const { error } = await supabase.auth.signOut({ scope: 'local' });
   if (error) throw error;
-  useAppStore.getState().resetAll();
+  wipeDevice();
 }
 
 /** Permanently deletes the account and all its data (server-side, see supabase/functions/delete-account). */
@@ -119,7 +126,7 @@ export async function deleteAccount(): Promise<void> {
     if (error) throw error;
     await supabase.auth.signOut({ scope: 'local' });
   }
-  useAppStore.getState().resetAll();
+  wipeDevice();
 }
 
 /** Clears the plan and history on this device and in the account, keeping the login. */
@@ -132,14 +139,16 @@ export async function startOver(): Promise<void> {
       if (error) throw error;
     }
   }
-  useAppStore.getState().resetAll();
+  wipeDevice();
 }
+
+export const RATE_LIMITED = 'Too many tries. Please wait a minute and try again.';
 
 /** Turns Supabase and network errors into something a person can act on. */
 export function friendlyAuthError(e: unknown): string {
   const message = e instanceof Error ? e.message : String(e);
   if (/expired|invalid.*(otp|token)|token.*invalid/i.test(message)) return 'That code is wrong or has expired. Ask for a new one.';
-  if (/rate limit|security purposes|too many/i.test(message)) return 'Too many tries. Please wait a minute and try again.';
+  if (/rate limit|security purposes|too many/i.test(message)) return RATE_LIMITED;
   if (/network|fetch|timed? ?out/i.test(message)) return 'No internet connection. Check it and try again.';
   return message;
 }

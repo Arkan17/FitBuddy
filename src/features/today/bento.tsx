@@ -7,6 +7,8 @@ import type { DailyTargets } from '@/domain/energy';
 import type { MealEstimate, ProteinSuggestion } from '@/domain/nutrition';
 import { PROGRAMS, programProgress, type ProgramEnrollment } from '@/domain/program';
 import type { ISODate } from '@/domain/streaks';
+import { WATER_GOAL } from '@/domain/habits';
+import { STEP_GOAL, type HealthDay } from '@/domain/health';
 import type { TodayWorkout } from '@/domain/workouts';
 import { formatTime } from '@/features/onboarding/flow';
 
@@ -84,7 +86,7 @@ export function WorkoutTile({
   );
 }
 
-export const WATER_GOAL = 8;
+export { WATER_GOAL };
 
 export function WaterTile({ glasses, onChange }: { glasses: number; onChange: (glasses: number) => void }) {
   return (
@@ -235,6 +237,47 @@ export function AddFoodTile({ onPress }: { onPress: () => void }) {
       <AppText variant="heading">Add food</AppText>
       <AppText variant="caption" color="textMuted">
         Log a snack or a meal that wasn’t on your plan.
+      </AppText>
+    </Tile>
+  );
+}
+
+/** Steps from the phone or watch via Health Connect / Apple Health; an invitation to connect otherwise. */
+export function StepsTile({ day, linked, onPress }: { day?: HealthDay; linked: boolean; onPress: () => void }) {
+  if (!linked) {
+    return (
+      <Tile onPress={onPress} accessibilityLabel="Connect your phone or watch to see steps">
+        <TileHead icon="footsteps" label="Steps" color="primary" chevron />
+        <AppText variant="bodyStrong">Connect your watch</AppText>
+        <AppText variant="caption" color="textMuted">
+          Steps, active calories and sleep, filled in for you.
+        </AppText>
+      </Tile>
+    );
+  }
+  const steps = day?.steps ?? 0;
+  return (
+    <Tile onPress={onPress} accessibilityLabel={`${steps} steps today of ${STEP_GOAL}`}>
+      <TileHead icon="footsteps" label="Steps" color="primary" />
+      <View style={styles.bigLine}>
+        <AppText variant="metric">{steps.toLocaleString('en-IN')}</AppText>
+      </View>
+      <ProgressBar value={steps / STEP_GOAL} />
+      <AppText variant="caption" color="textMuted">
+        of {STEP_GOAL.toLocaleString('en-IN')}
+        {day?.activeKcal ? ` · ${day.activeKcal} kcal active` : ''}
+      </AppText>
+    </Tile>
+  );
+}
+
+export function BuddyTile({ onPress }: { onPress: () => void }) {
+  return (
+    <Tile tone="accentSoft" onPress={onPress} accessibilityLabel="Workout buddies">
+      <TileHead icon="people" label="Buddies" color="accent" chevron />
+      <AppText variant="heading">Train together</AppText>
+      <AppText variant="caption" color="textMuted">
+        See your buddy’s streak and nudge them.
       </AppText>
     </Tile>
   );
